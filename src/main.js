@@ -46,28 +46,93 @@ function line(g, points, color, width=2, alpha=1) {
   for (let i=1;i<points.length;i++) g.lineTo(points[i][0], points[i][1]);
   g.stroke({ color, width, alpha, cap:"round", join:"round" });
 }
+function segment(length, thickness, color, accent) {
+  const pivot = new Container();
+  const shape = new Graphics();
+  shape.moveTo(0,0).lineTo(0,length).stroke({color,width:thickness,cap:"round"});
+  shape.circle(0,0,thickness*.56).fill({color:accent});
+  shape.circle(0,length,thickness*.48).fill({color});
+  pivot.addChild(shape);
+  return pivot;
+}
 function makeFighter(primary, glow, facing=1) {
   const root = new Container();
   const aura = new Graphics();
-  aura.circle(0, -72, 48).fill({color:glow,alpha:.08});
-  aura.ellipse(0, -8, 34, 82).fill({color:glow,alpha:.10});
+  aura.circle(0,-72,48).fill({color:glow,alpha:.08});
+  aura.ellipse(0,-8,34,82).fill({color:glow,alpha:.10});
   root.addChild(aura);
-  const body = new Graphics();
-  // Original graphic silhouette: head, torso, coat, limbs and energy seams.
-  body.circle(0, -116, 15).fill({color:0x111827}).stroke({color:primary,width:2});
-  body.moveTo(-11,-101).lineTo(-18,-58).lineTo(-30,-15).lineTo(-17,-10).lineTo(0,-48).lineTo(16,-10).lineTo(30,-15).lineTo(17,-58).lineTo(11,-101).closePath().fill({color:0x182235}).stroke({color:primary,width:2});
-  body.moveTo(-12,-96).lineTo(-26,-72).lineTo(-42,-39).lineTo(-34,-34).lineTo(-8,-60).stroke({color:primary,width:7,cap:"round"});
-  body.moveTo(12,-96).lineTo(28,-72).lineTo(40,-43).stroke({color:primary,width:7,cap:"round"});
-  body.moveTo(-9,-15).lineTo(-16,25).lineTo(-20,54).stroke({color:0x101827,width:10,cap:"round"});
-  body.moveTo(9,-15).lineTo(17,25).lineTo(22,54).stroke({color:0x101827,width:10,cap:"round"});
-  body.moveTo(-16,-89).lineTo(-3,-69).lineTo(7,-87).stroke({color:primary,width:2,alpha:.9});
-  body.moveTo(-22,-8).lineTo(-35,5).lineTo(-44,1).stroke({color:primary,width:2});
-  root.addChild(body);
+
+  const shadow = new Graphics();
+  shadow.ellipse(0,57,30,7).fill({color:0x000000,alpha:.35});
+  root.addChild(shadow);
+
+  const torso = new Container();
+  torso.position.set(0,-78);
+  const chest = new Graphics();
+  chest.moveTo(-12,-20).lineTo(-17,13).lineTo(-12,37).lineTo(0,43).lineTo(12,37).lineTo(17,13).lineTo(12,-20).closePath()
+    .fill({color:0x182235}).stroke({color:primary,width:2});
+  chest.moveTo(-8,-8).lineTo(0,18).lineTo(8,-8).stroke({color:primary,width:2,alpha:.9});
+  chest.moveTo(-15,10).lineTo(-24,43).lineTo(-17,60).lineTo(-5,39).stroke({color:0x202e46,width:5});
+  torso.addChild(chest);
+  root.addChild(torso);
+
+  const neck = new Graphics();
+  neck.rect(-5,-103,10,13).fill({color:0xb88772});
+  root.addChild(neck);
+  const head = new Container();
+  head.position.set(0,-117);
+  const face = new Graphics();
+  face.ellipse(0,0,12,16).fill({color:0xc99b83}).stroke({color:0x111827,width:2});
+  face.moveTo(-12,-5).lineTo(-10,-17).lineTo(-2,-22).lineTo(10,-16).lineTo(13,-5).lineTo(5,-10).lineTo(-2,-8).closePath().fill({color:0x172033});
+  face.moveTo(3,1).lineTo(9,1).stroke({color:primary,width:2});
+  head.addChild(face);
+  root.addChild(head);
+
+  const armL = segment(29,8,0x24334a,primary);
+  armL.position.set(-14,-91); torso.addChild(armL);
+  const foreL = segment(27,6,0x1b293d,primary);
+  foreL.position.set(0,29); armL.addChild(foreL);
+  const armR = segment(29,8,0x24334a,primary);
+  armR.position.set(14,-91); torso.addChild(armR);
+  const foreR = segment(27,6,0x1b293d,primary);
+  foreR.position.set(0,29); armR.addChild(foreR);
+
+  const legL = segment(34,10,0x111b2b,primary);
+  legL.position.set(-8,-40); root.addChild(legL);
+  const shinL = segment(34,8,0x172438,primary);
+  shinL.position.set(0,34); legL.addChild(shinL);
+  const legR = segment(34,10,0x111b2b,primary);
+  legR.position.set(8,-40); root.addChild(legR);
+  const shinR = segment(34,8,0x172438,primary);
+  shinR.position.set(0,34); legR.addChild(shinR);
+
+  const coat = new Graphics();
+  coat.moveTo(-13,-63).lineTo(-23,-5).lineTo(-8,7).lineTo(0,-18).lineTo(9,7).lineTo(23,-5).lineTo(13,-63)
+    .fill({color:0x14243a,alpha:.8}).stroke({color:primary,width:1.5,alpha:.75});
+  root.addChildAt(coat,root.children.indexOf(torso)+1);
+
   const energy = new Graphics();
   root.addChild(energy);
-  root.scale.x = facing;
-  root.userData = { aura, body, energy, primary, glow };
+  root.scale.x=facing;
+  root.userData={aura,energy,primary,glow,armL,foreL,armR,foreR,legL,shinL,legR,shinR,head,torso,shadow};
   return root;
+}
+function poseFighter(f, t, style, intensity=0) {
+  const {armL,foreL,armR,foreR,legL,shinL,legR,shinR,head,torso,shadow}=f.userData;
+  const swing=Math.sin(t*7+style);
+  const run=Math.max(0,Math.sin(t*5+style));
+  const guard=Math.max(0,Math.sin(t*2.4+style));
+  armL.rotation=-.35+swing*.22-intensity*.9;
+  foreL.rotation=.35+guard*.25-intensity*.35;
+  armR.rotation=.25-swing*.22+intensity*1.15;
+  foreR.rotation=-.5-guard*.25-intensity*.5;
+  legL.rotation=-.12+run*.48-intensity*.2;
+  shinL.rotation=.18+Math.max(0,-run)*.55;
+  legR.rotation=.12-run*.48+intensity*.25;
+  shinR.rotation=.12+Math.max(0,run)*.55;
+  torso.rotation=Math.sin(t*3+style)*.035+intensity*.12;
+  head.rotation=-torso.rotation*.6;
+  shadow.scale.x=1+intensity*.15;
 }
 const ren = makeFighter(0x39c8ff,0x159bff,1);
 const kael = makeFighter(0xff405e,0xff153c,-1);
@@ -129,10 +194,14 @@ function render(t) {
   const clash=Math.max(0,1-Math.abs(t-10.8)/.85);
   const charge=Math.max(0,1-Math.abs(t-8.8)/1.5);
   const dash=Math.max(0,1-Math.abs(t-3.1)/1.2);
-  ren.position.set(104+Math.sin(t*3)*4+dash*35+clash*35,420-Math.sin(t*5)*8-charge*10);
-  kael.position.set(256-Math.sin(t*2.6)*4-dash*28-clash*35,420+Math.sin(t*4)*7-clash*8);
+  const strike=Math.max(0,1-Math.abs(t-6.8)/.48);
+  const jump=Math.max(0,1-Math.abs(t-10.8)/.9);
+  ren.position.set(104+Math.sin(t*3)*4+dash*35+clash*35,420-Math.sin(t*5)*8-charge*10-jump*34);
+  kael.position.set(256-Math.sin(t*2.6)*4-dash*28-clash*35,420+Math.sin(t*4)*7-clash*8-jump*26);
   ren.rotation=Math.sin(t*5)*.035+dash*.10-clash*.12;
   kael.rotation=-Math.sin(t*4)*.035-dash*.08+clash*.12;
+  poseFighter(ren,t,0,strike*.55+clash*.35);
+  poseFighter(kael,t,1.8,strike*.35+clash*.5);
   ren.userData.aura.alpha=.55+Math.sin(t*8)*.18+charge*.35;
   kael.userData.aura.alpha=.55+Math.sin(t*7+1)*.2+clash*.25;
   for(const [fighter,color,dir] of [[ren,0x39c8ff,1],[kael,0xff405e,-1]]){
