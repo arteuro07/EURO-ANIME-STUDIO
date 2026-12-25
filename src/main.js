@@ -1,525 +1,160 @@
-import { Application, Container, Graphics, Text, TextStyle } from "pixi.js";
 import "./style.css";
 
-const appRoot = document.querySelector("#app");
-appRoot.innerHTML = `
-  <header class="topbar">
-    <div class="brand"><span class="brand-mark">E</span><div><strong>EURO ANIME STUDIO</strong><small>2.5D COMBAT ENGINE · V0.9</small></div></div>
-    <div class="status"><i></i> ENGINE READY · V0.9</div>
-  </header>
-  <main>
-    <section class="intro"><div class="eyebrow">ORIGINAL ANIME PRODUCTION · ANIME FX PASS 05</div><h1>COMBAT TEST <em>001</em></h1><p>Ren contre Kael — première scène interactive du moteur.</p></section>
-    <section class="stage-wrap">
-      <div class="stage-head"><span>SCENE 01 / THE STORM BRIDGE</span><span id="timecode">00:00 / 00:15</span></div>
-      <div id="stage" aria-label="Prévisualisation animée du combat Ren contre Kael"></div>
-      <div class="stage-foot"><span>PREVIEW · 9:16</span><span>PIXIJS · REAL-TIME</span></div>
-    </section>
-    <section class="controls">
-      <div class="transport"><button id="play" class="primary">Ⅱ PAUSE</button><button id="restart">↺ RESTART</button><label class="scrub-label">TIMELINE <input id="scrub" type="range" min="0" max="15" step=".01" value="0"></label></div>
-      <div class="character-row">
-        <article class="fighter blue"><span class="orb"></span><div><b>REN</b><small>VOLT / BLUE ARC</small></div><strong>01</strong></article>
-        <article class="fighter red"><span class="orb"></span><div><b>KAEL</b><small>ABYSS / CRIMSON FLAME</small></div><strong>02</strong></article>
-      </div>
-    </section>
-    <footer><span>EURO ANIME STUDIO</span><span>NO PAID API · ORIGINAL ASSETS · BUILD 001</span></footer>
-  </main>
-`;
+const root = document.querySelector("#app");
+root.innerHTML = `
+<header class="topbar">
+  <a class="brand" href="#"><span class="brand-mark">E</span><span><b>EURO ANIME STUDIO</b><small>ANIMATION LAB · V1.0</small></span></a>
+  <span class="live"><i></i> SCENE ENGINE ONLINE</span>
+</header>
+<main>
+  <section class="intro"><p class="eyebrow">ORIGINAL ANIME · CINEMATIC PREVISUALIZATION</p><h1>THE STORM <em>BRIDGE</em></h1><p class="sub">Ren vs Kael — confrontation sequence / 001</p></section>
+  <section class="viewer">
+    <div class="viewer-head"><span>CHAPTER 01 <b> / THE FIRST CLASH</b></span><span id="clock">00:00 / 00:15</span></div>
+    <div id="stage" class="stage">
+      <div class="scene-vignette"></div><div class="scene-grain"></div>
+      <div class="scene-caption" id="caption"><small>THE STORM BRIDGE</small><b>Two forces. One collision.</b></div>
+      <svg id="anime-scene" viewBox="0 0 900 1600" role="img" aria-label="Ren et Kael se font face sur un pont de pierre au milieu d'un orage">
+        <defs>
+          <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#070d20"/><stop offset=".55" stop-color="#182744"/><stop offset="1" stop-color="#090f1d"/></linearGradient>
+          <radialGradient id="moon"><stop stop-color="#e5f3ff" stop-opacity=".9"/><stop offset=".25" stop-color="#8eb8e8" stop-opacity=".34"/><stop offset="1" stop-color="#7aa7df" stop-opacity="0"/></radialGradient>
+          <linearGradient id="stone" x2=".2" y2="1"><stop stop-color="#35435a"/><stop offset=".3" stop-color="#1c293e"/><stop offset="1" stop-color="#080e1a"/></linearGradient>
+          <linearGradient id="renCoat" x2="1" y2="1"><stop stop-color="#304c70"/><stop offset=".5" stop-color="#101e35"/><stop offset="1" stop-color="#080f1d"/></linearGradient>
+          <linearGradient id="kaelArmor" x2="1" y2="1"><stop stop-color="#515365"/><stop offset=".35" stop-color="#1a1b2a"/><stop offset="1" stop-color="#080910"/></linearGradient>
+          <linearGradient id="skin" x2="1" y2="1"><stop stop-color="#f0c3a6"/><stop offset="1" stop-color="#9b665e"/></linearGradient>
+          <linearGradient id="blueAura"><stop stop-color="#2bcaff" stop-opacity="0"/><stop offset=".5" stop-color="#55dcff" stop-opacity=".8"/><stop offset="1" stop-color="#2bcaff" stop-opacity="0"/></linearGradient>
+          <linearGradient id="redAura"><stop stop-color="#ff264c" stop-opacity="0"/><stop offset=".5" stop-color="#ff3a58" stop-opacity=".8"/><stop offset="1" stop-color="#ff264c" stop-opacity="0"/></linearGradient>
+          <filter id="glow"><feGaussianBlur stdDeviation="12" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="soft"><feGaussianBlur stdDeviation="28"/></filter>
+        </defs>
+        <rect width="900" height="1600" fill="url(#sky)"/>
+        <circle cx="450" cy="390" r="250" fill="url(#moon)"/>
+        <circle cx="450" cy="390" r="82" fill="#c7dcf5" opacity=".12"/>
+        <g fill="#8da4c8" opacity=".12">
+          <path d="M0 420 Q120 350 245 415 T500 405 T900 390 V660 H0Z"/><path d="M0 530 Q180 450 340 520 T650 500 T900 530 V760 H0Z" opacity=".7"/>
+        </g>
+        <g class="lightning" fill="none" stroke="#a9d8ff" stroke-width="8" filter="url(#glow)"><path d="M160 90 120 270 170 250 95 470"/><path d="M740 130 700 285 750 265 680 440"/></g>
+        <path d="M0 940 130 850 270 910 450 820 640 900 780 845 900 940 V1600 H0Z" fill="#111b2d"/>
+        <path d="M0 1080 Q220 980 450 1050 Q690 970 900 1080 V1600 H0Z" fill="#080d18"/>
+        <g class="bridge">
+          <path d="M0 1120 900 1120 900 1600 0 1600Z" fill="url(#stone)"/>
+          <path d="M0 1120 900 1120" stroke="#77859a" stroke-width="12" opacity=".5"/>
+          <path d="M0 1190 900 1190 M0 1350 900 1350 M0 1510 900 1510" stroke="#61718a" stroke-width="5" opacity=".18"/>
+          <g stroke="#728098" stroke-width="5" opacity=".25"><path d="M110 1120 40 1600 M300 1120 265 1600 M590 1120 640 1600 M790 1120 870 1600"/></g>
+          <path d="M445 1120 420 1240 455 1285 425 1390 475 1450 450 1600" fill="none" stroke="#050a13" stroke-width="16"/>
+          <path d="M445 1120 420 1240 455 1285 425 1390 475 1450" fill="none" stroke="#8c9bb0" stroke-width="4" opacity=".5"/>
+        </g>
+        <g id="ren-aura" class="aura blue-aura" filter="url(#glow)"><ellipse cx="280" cy="1030" rx="120" ry="300" fill="url(#blueAura)" opacity=".35"/><path d="M200 1280 Q100 1100 245 880 Q180 1110 300 930 Q260 1160 350 1040" fill="none" stroke="#42d8ff" stroke-width="13" opacity=".7"/></g>
+        <g id="kael-aura" class="aura red-aura" filter="url(#glow)"><ellipse cx="620" cy="1030" rx="120" ry="300" fill="url(#redAura)" opacity=".3"/><path d="M700 1280 Q800 1100 655 880 Q720 1110 600 930 Q640 1160 550 1040" fill="none" stroke="#ff3154" stroke-width="13" opacity=".7"/></g>
+        <g id="ren" class="fighter ren">
+          <ellipse cx="0" cy="18" rx="105" ry="22" fill="#02050b" opacity=".6"/>
+          <g class="ren-body">
+            <path d="M-42 -280 -88 -120 -105 5 -45 22 -5 -105 25 20 94 0 80 -150 48 -280Z" fill="url(#renCoat)" stroke="#547da6" stroke-width="7"/>
+            <path d="M-40 -255 -65 -130 -32 -88 0 -120 38 -88 65 -130 43 -255Z" fill="#172a43" stroke="#62b8e9" stroke-width="6"/>
+            <path d="M-34 -240 0 -175 34 -240 M-42 -145 0 -118 42 -145" fill="none" stroke="#91c9ee" stroke-width="5" opacity=".65"/>
+            <path d="M-72 -270 -118 -230 -90 -145 -42 -174 M72 -270 118 -230 90 -145 42 -174" fill="#253b59" stroke="#6bbce9" stroke-width="7"/>
+            <path d="M-38 -100 -65 20 -40 25 -8 -70 M40 -100 65 20 40 25 8 -70" fill="#111e32" stroke="#395d83" stroke-width="5"/>
+            <path d="M-90 -120 -145 30 -180 140 -120 125 -45 -15 M90 -120 145 30 180 140 120 125 45 -15" fill="#10213a" stroke="#4776a2" stroke-width="6"/>
+            <path d="M-145 30 -180 140 -130 115 -110 35 M145 30 180 140 130 115 110 35" fill="#233c5b"/>
+            <path d="M-38 15 -50 150 -65 290 -12 290 10 150 34 15Z" fill="#101a2c" stroke="#526b89" stroke-width="6"/>
+            <path d="M35 15 55 150 75 290 20 290 0 150Z" fill="#152238" stroke="#526b89" stroke-width="6"/>
+            <path d="M-68 285 -82 330 -5 330 5 290 M72 285 90 330 15 330 8 290" fill="#0a1423" stroke="#5c799c" stroke-width="6"/>
+            <path d="M-15 -235 -28 -170 -10 -145 8 -190 24 -240" fill="none" stroke="#3dd8ff" stroke-width="11" filter="url(#glow)"/>
+            <path d="M-27 -210 -5 -180 18 -212" fill="none" stroke="#b4f2ff" stroke-width="4"/>
+            <path d="M-45 -270 Q-30 -315 0 -315 Q40 -315 48 -270 L35 -230 -35 -230Z" fill="#c2cbd9"/>
+            <path d="M-44 -280 -70 -305 -52 -250 -28 -265 -10 -310 8 -270 38 -305 44 -250 64 -285 42 -220 -35 -220Z" fill="#cbd6e5" stroke="#8aa5c2" stroke-width="4"/>
+            <ellipse cy="-240" rx="45" ry="58" fill="url(#skin)" stroke="#192337" stroke-width="6"/>
+            <path d="M-45 -258 -48 -300 -18 -320 10 -312 44 -295 43 -260 16 -275 -8 -263 -28 -270Z" fill="#aabbd0"/>
+            <path d="M-35 -250 -8 -255 M10 -255 35 -250" stroke="#152238" stroke-width="8"/>
+            <path d="M-31 -244 -10 -242 M10 -242 32 -244" stroke="#42d8ff" stroke-width="7" filter="url(#glow)"/>
+            <path d="M0 -238 -5 -220 4 -217 M-13 -200 8 -198" fill="none" stroke="#8a5553" stroke-width="4"/>
+          </g>
+          <g class="ren-arm"><path d="M-85 -250 -125 -170 -170 -90 -135 -65 -80 -140 -45 -210Z" fill="#182b46" stroke="#5b83a9" stroke-width="7"/><path d="M-170 -90 -205 -25 -180 0 -130 -65Z" fill="#c3947f" stroke="#192337" stroke-width="6"/></g>
+          <g class="ren-arm right"><path d="M85 -250 120 -185 150 -105 115 -85 70 -155 45 -210Z" fill="#1a2e49" stroke="#5b83a9" stroke-width="7"/><path d="M150 -105 180 -55 150 -35 115 -85Z" fill="#c3947f" stroke="#192337" stroke-width="6"/></g>
+        </g>
+        <g id="kael" class="fighter kael">
+          <ellipse cx="0" cy="18" rx="105" ry="22" fill="#02050b" opacity=".65"/>
+          <g class="kael-body">
+            <path d="M-42 -280 -88 -120 -105 5 -45 22 -5 -105 25 20 94 0 80 -150 48 -280Z" fill="url(#kaelArmor)" stroke="#777082" stroke-width="7"/>
+            <path d="M-42 -255 -66 -130 -28 -85 0 -120 35 -85 65 -130 42 -255Z" fill="#272634" stroke="#b04455" stroke-width="6"/>
+            <path d="M-32 -238 0 -180 32 -238 M-42 -145 0 -120 42 -145" fill="none" stroke="#a44a5c" stroke-width="6"/>
+            <path d="M-75 -270 -120 -230 -90 -145 -42 -174 M75 -270 120 -230 90 -145 42 -174" fill="#37313e" stroke="#8b5362" stroke-width="7"/>
+            <path d="M-40 -100 -65 20 -40 25 -8 -70 M40 -100 65 20 40 25 8 -70" fill="#14131d" stroke="#5d4655" stroke-width="5"/>
+            <path d="M-90 -120 -145 30 -180 140 -120 125 -45 -15 M90 -120 145 30 180 140 120 125 45 -15" fill="#191722" stroke="#6d4353" stroke-width="6"/>
+            <path d="M-145 30 -180 140 -130 115 -110 35 M145 30 180 140 130 115 110 35" fill="#35202d"/>
+            <path d="M-38 15 -50 150 -65 290 -12 290 10 150 34 15Z" fill="#171722" stroke="#615366" stroke-width="6"/>
+            <path d="M35 15 55 150 75 290 20 290 0 150Z" fill="#201b29" stroke="#615366" stroke-width="6"/>
+            <path d="M-68 285 -82 330 -5 330 5 290 M72 285 90 330 15 330 8 290" fill="#11111b" stroke="#755160" stroke-width="6"/>
+            <path d="M-45 -270 Q-30 -315 0 -315 Q40 -315 48 -270 L35 -230 -35 -230Z" fill="#15141d"/>
+            <path d="M-45 -280 -80 -315 -55 -250 -35 -265 -15 -330 5 -270 35 -330 48 -250 85 -300 44 -210 -35 -220Z" fill="#090a11" stroke="#383440" stroke-width="5"/>
+            <path d="M35 -285 Q75 -250 65 -170 L95 -70 68 -105 45 -210" fill="#080910" stroke="#5b2637" stroke-width="5"/>
+            <ellipse cy="-240" rx="45" ry="58" fill="url(#skin)" stroke="#191722" stroke-width="6"/>
+            <path d="M-45 -258 -48 -300 -18 -320 10 -312 44 -295 43 -260 16 -275 -8 -263 -28 -270Z" fill="#111018"/>
+            <path d="M-35 -250 -8 -255 M10 -255 35 -250" stroke="#211522" stroke-width="8"/>
+            <path d="M-31 -244 -10 -242 M10 -242 32 -244" stroke="#ff405e" stroke-width="8" filter="url(#glow)"/>
+            <path d="M0 -238 -5 -220 4 -217 M-13 -200 8 -198" fill="none" stroke="#754b50" stroke-width="4"/>
+          </g>
+          <g class="kael-arm"><path d="M-85 -250 -125 -170 -170 -90 -135 -65 -80 -140 -45 -210Z" fill="#262431" stroke="#885264" stroke-width="7"/><path d="M-170 -90 -205 -25 -180 0 -130 -65Z" fill="#bd8d7b" stroke="#191722" stroke-width="6"/></g>
+          <g class="kael-arm right"><path d="M85 -250 120 -185 150 -105 115 -85 70 -155 45 -210Z" fill="#272430" stroke="#885264" stroke-width="7"/><path d="M150 -105 180 -55 150 -35 115 -85Z" fill="#bd8d7b" stroke="#191722" stroke-width="6"/></g>
+        </g>
+        <g id="impact" filter="url(#glow)" opacity="0"><circle cx="450" cy="1010" r="65" fill="#fff"/><path d="M450 850 480 970 590 910 510 1000 650 1040 500 1050 555 1180 455 1080 390 1210 415 1060 270 1100 400 1020 310 920 430 980Z" fill="#fff"/></g>
+        <g id="slash" opacity="0" filter="url(#glow)"><path d="M300 1050 Q470 760 650 720" fill="none" stroke="#ff214d" stroke-width="44" opacity=".55"/><path d="M300 1050 Q470 760 650 720" fill="none" stroke="#ff456c" stroke-width="17"/><path d="M300 1050 Q470 760 650 720" fill="none" stroke="#ffe1e8" stroke-width="4"/></g>
+        <g id="debris" opacity="0" fill="#c3d2e5"><path d="M330 1120 360 1080 378 1130Z M530 1110 565 1065 575 1130Z M450 1160 470 1120 488 1175Z"/></g>
+      </svg>
+      <div class="nameplate left"><b>REN</b><small>VOLT · BLUE ARC</small></div><div class="nameplate right"><b>KAEL</b><small>ABYSS · CRIMSON FLAME</small></div>
+    </div>
+    <div class="viewer-foot"><span>ANIMATIC PREVIEW · 9:16</span><span>SCENE 001 / 015 SEC</span></div>
+  </section>
+  <section class="transport">
+    <div class="buttons"><button id="play" class="primary">Ⅱ PAUSE</button><button id="restart">↺ RESTART</button><button id="cinema">CINEMA VIEW</button></div>
+    <label>SEQUENCE <input id="scrub" type="range" min="0" max="15" step=".01" value="0"></label>
+  </section>
+  <section class="roster"><article><i class="blue-dot"></i><span><b>REN</b><small>Electricity · close combat</small></span><strong>01</strong></article><article><i class="red-dot"></i><span><b>KAEL</b><small>Abyss flame · counter</small></span><strong>02</strong></article></section>
+  <footer><span>EURO ANIME STUDIO</span><span>ORIGINAL CHARACTERS · V1.0</span></footer>
+</main>`;
 
-const stage = document.querySelector("#stage");
-const app = new Application();
-await app.init({ background: "#080d1b", antialias: true, resizeTo: stage, resolution: Math.min(devicePixelRatio || 1, 2), autoDensity: true });
-stage.appendChild(app.canvas);
-app.canvas.setAttribute("role", "img");
-app.canvas.setAttribute("aria-label", "Deux combattants anime stylisés dans une arène nocturne");
-
-const world = new Container();
-app.stage.addChild(world);
-const bg = new Graphics();
-world.addChild(bg);
-const effects = new Container();
-world.addChild(effects);
-const fighters = new Container();
-world.addChild(fighters);
-// Calques dessinés au premier plan : slashs, smear frames et flashs manga.
-const actionFx = new Graphics();
-world.addChild(actionFx);
-
-function line(g, points, color, width=2, alpha=1) {
-  g.moveTo(points[0][0], points[0][1]);
-  for (let i=1;i<points.length;i++) g.lineTo(points[i][0], points[i][1]);
-  g.stroke({ color, width, alpha, cap:"round", join:"round" });
+const $ = (s) => document.querySelector(s);
+const ren = $("#ren"), kael = $("#kael"), impact = $("#impact"), slash = $("#slash"), debris = $("#debris");
+const renAura = $("#ren-aura"), kaelAura = $("#kael-aura");
+const stage = $("#stage");
+let time = 0, playing = true, last = performance.now(), cinema = false;
+const clamp = (v,a=0,b=1) => Math.max(a,Math.min(b,v));
+const pulse = (t,c,w) => clamp(1-Math.abs(t-c)/w);
+const smooth = (a,b,t) => { const x=clamp((t-a)/(b-a)); return x*x*(3-2*x); };
+function keyframes(t, frames) {
+  for(let i=0;i<frames.length-1;i++){
+    const a=frames[i],b=frames[i+1];
+    if(t>=a.t && t<=b.t){const p=smooth(a.t,b.t,t);return {x:a.x+(b.x-a.x)*p,y:a.y+(b.y-a.y)*p,r:a.r+(b.r-a.r)*p};}
+  }
+  const f=t<frames[0].t?frames[0]:frames.at(-1); return {x:f.x,y:f.y,r:f.r};
 }
-function segment(length, thickness, color, accent) {
-  const pivot = new Container();
-  const shape = new Graphics();
-  // Membres fuselés en volumes polygonaux plutôt qu'en simples traits.
-  const half=thickness*.5;
-  shape.moveTo(-half*.72,0).lineTo(half*.78,0)
-    .lineTo(half,length*.22).lineTo(half*.78,length*.72)
-    .lineTo(half*.48,length).lineTo(-half*.48,length)
-    .lineTo(-half*.78,length*.72).lineTo(-half,length*.22)
-    .closePath().fill({color}).stroke({color:0x080f1d,width:1.25,alpha:.9});
-  shape.moveTo(-half*.22,3).lineTo(-half*.3,length*.68)
-    .stroke({color:0xb9d5ef,width:Math.max(1,thickness*.16),alpha:.36});
-  shape.moveTo(-half*.72,length*.68).lineTo(half*.72,length*.68)
-    .stroke({color:accent,width:Math.max(1,thickness*.2),alpha:.8});
-  shape.ellipse(0,0,half*.8,half*.72).fill({color:accent,alpha:.9});
-  shape.ellipse(0,length,half*.72,half*.62).fill({color:0x080f1d,alpha:.8});
-  // Reflet latéral et manchette pour donner une lecture de volume aux membres.
-  shape.moveTo(-thickness*.28,5).lineTo(-thickness*.28,length-5)
-    .stroke({color:0xb9d5ef,width:Math.max(1,thickness*.16),alpha:.34});
-  shape.moveTo(-thickness*.72,length*.68).lineTo(thickness*.72,length*.68)
-    .stroke({color:accent,width:Math.max(1,thickness*.2),alpha:.75});
-  pivot.addChild(shape);
-  return pivot;
+const renTrack=[{t:0,x:270,y:1120,r:-2},{t:2.2,x:270,y:1120,r:0},{t:3.2,x:360,y:1080,r:13},{t:4.2,x:325,y:1120,r:-9},{t:5.7,x:345,y:1120,r:4},{t:6.2,x:385,y:1100,r:19},{t:7.1,x:350,y:1090,r:-16},{t:8.5,x:300,y:1110,r:-4},{t:9.6,x:340,y:1050,r:12},{t:10.8,x:410,y:1010,r:20},{t:11.7,x:350,y:1090,r:-8},{t:15,x:270,y:1120,r:0}];
+const kaelTrack=[{t:0,x:630,y:1120,r:2},{t:2.2,x:630,y:1120,r:0},{t:3.2,x:560,y:1090,r:-12},{t:4.2,x:600,y:1120,r:8},{t:5.7,x:585,y:1120,r:-5},{t:6.2,x:545,y:1090,r:-20},{t:7.1,x:570,y:1080,r:14},{t:8.5,x:630,y:1110,r:3},{t:9.6,x:575,y:1040,r:-13},{t:10.8,x:490,y:1000,r:-20},{t:11.7,x:565,y:1090,r:9},{t:15,x:630,y:1120,r:0}];
+function setPose(el,p,lean=0){el.setAttribute("transform",`translate(${p.x} ${p.y}) rotate(${p.r+lean}) scale(1)`);}
+function render(t){
+  time=t;
+  const r=keyframes(t,renTrack), k=keyframes(t,kaelTrack);
+  const dash=pulse(t,3.2,.8), evade=pulse(t,4.0,.42), jab=pulse(t,5.72,.24), counter=pulse(t,6.18,.28), hit=pulse(t,7.05,.42), charge=pulse(t,9.0,1.35), clash=pulse(t,10.8,.72);
+  setPose(ren,r,Math.sin(t*5)*1.2-evade*12+jab*8);
+  setPose(kael,k,Math.sin(t*4+1)*1.1+counter*10);
+  renAura.style.opacity=String(.24+charge*.75+dash*.5+clash*.4);
+  kaelAura.style.opacity=String(.22+counter*.4+clash*.8);
+  renAura.style.transformOrigin="280px 1030px"; renAura.style.transform=`scale(${1+Math.sin(t*5)*.05+charge*.25})`;
+  kaelAura.style.transformOrigin="620px 1030px"; kaelAura.style.transform=`scale(${1+Math.sin(t*4)*.05+clash*.2})`;
+  impact.style.opacity=String(clamp(clash*1.2));
+  impact.style.transformOrigin="450px 1010px"; impact.style.transform=`scale(${.65+clash*.9})`;
+  slash.style.opacity=String(clamp(pulse(t,9.85,.72)+pulse(t,10.25,.22)));
+  debris.style.opacity=String(clamp(jab*.8+counter*.9+hit+clash));
+  stage.style.setProperty("--shake",`${(clash*8+hit*3).toFixed(2)}px`);
+  stage.classList.toggle("impact-frame",clash>.08);
+  const captions=[[0,"THE STORM BRIDGE","Two forces. One collision."],[2.5,"VOLT IGNITION","Ren breaks the silence."],[4.0,"A NARROW ESCAPE","Kael reads the movement."],[5.7,"FIRST CONTACT","A guard. A counter."],[8.8,"ABYSS RELEASED","Crimson energy takes shape."],[10.8,"LIMIT BREAK","The bridge cannot contain it."]];
+  const cap=[...captions].reverse().find(x=>t>=x[0])||captions[0];
+  $("#caption").innerHTML=`<small>${cap[1]}</small><b>${cap[2]}</b>`;
+  $("#clock").textContent=`00:${String(Math.floor(t)).padStart(2,"0")} / 00:15`;
+  $("#scrub").value=String(t);
 }
-function makeFighter(primary, glow, facing=1) {
-  const root = new Container();
-  const aura = new Graphics();
-  aura.circle(0,-72,48).fill({color:glow,alpha:.08});
-  aura.ellipse(0,-8,34,82).fill({color:glow,alpha:.10});
-  root.addChild(aura);
-
-  const shadow = new Graphics();
-  shadow.ellipse(0,57,30,7).fill({color:0x000000,alpha:.35});
-  root.addChild(shadow);
-
-  const torso = new Container();
-  torso.position.set(0,-78);
-  const chest = new Graphics();
-  chest.moveTo(-12,-20).lineTo(-17,13).lineTo(-12,37).lineTo(0,43).lineTo(12,37).lineTo(17,13).lineTo(12,-20).closePath()
-    .fill({color:0x182235}).stroke({color:primary,width:2});
-  chest.moveTo(-8,-8).lineTo(0,18).lineTo(8,-8).stroke({color:primary,width:2,alpha:.9});
-  chest.moveTo(-13,-10).quadraticCurveTo(-6,-18,0,-12).quadraticCurveTo(7,-18,13,-10)
-    .stroke({color:0x9fb6cc,width:1.2,alpha:.55});
-  chest.moveTo(-10,12).quadraticCurveTo(0,19,10,12)
-    .stroke({color:0x050a14,width:1.5,alpha:.8});
-  chest.moveTo(-15,10).lineTo(-24,43).lineTo(-17,60).lineTo(-5,39).stroke({color:0x202e46,width:5});
-  torso.addChild(chest);
-  // Plastron segmenté, coutures et ceinture : détails de costume distincts.
-  const tailoring = new Graphics();
-  tailoring.moveTo(-11,-15).lineTo(-4,2).lineTo(0,8).lineTo(4,2).lineTo(11,-15)
-    .stroke({color:0x8ba4c2,width:1.35,alpha:.8});
-  tailoring.moveTo(-13,25).lineTo(13,25).stroke({color:primary,width:2.2,alpha:.85});
-  tailoring.roundRect(-13,29,26,7,2).fill({color:0x090f1c}).stroke({color:0x71839e,width:1});
-  tailoring.rect(-3,29,6,7).fill({color:primary,alpha:.9});
-  tailoring.moveTo(-8,-3).lineTo(-13,14).lineTo(-7,21)
-    .stroke({color:0xc1d0df,width:1,alpha:.45});
-  tailoring.moveTo(8,-3).lineTo(13,14).lineTo(7,21)
-    .stroke({color:0xc1d0df,width:1,alpha:.45});
-  torso.addChild(tailoring);
-  root.addChild(torso);
-
-  const neck = new Graphics();
-  neck.rect(-5,-103,10,13).fill({color:0xb88772});
-  root.addChild(neck);
-  const head = new Container();
-  head.position.set(0,-117);
-  const face = new Graphics();
-  face.ellipse(0,0,12,16).fill({color:0xc99b83}).stroke({color:0x111827,width:2});
-  face.moveTo(-12,-5).lineTo(-10,-17).lineTo(-2,-22).lineTo(10,-16).lineTo(13,-5).lineTo(5,-10).lineTo(-2,-8).closePath().fill({color:0x172033});
-  // Regard, sourcil et détails du visage pour une lecture plus nette.
-  // Deux yeux stylisés, paupières, nez et bouche : expression plus lisible.
-  face.moveTo(-8,-4).lineTo(-2,-5).stroke({color:0x182033,width:2.1,cap:"round"});
-  face.moveTo(2,-5).lineTo(9,-4).stroke({color:0x182033,width:2.1,cap:"round"});
-  face.ellipse(-5,-2,2.1,1.5).fill({color:primary});
-  face.ellipse(6,-2,2.1,1.5).fill({color:primary});
-  face.moveTo(0,-1).lineTo(-1,3).lineTo(1,4).stroke({color:0x754f4b,width:1,alpha:.65});
-  face.moveTo(-3,8).quadraticCurveTo(1,10,5,7).stroke({color:0x754f4b,width:1.2,alpha:.85});
-  face.moveTo(-8,-7).lineTo(-2,-8).stroke({color:0x263247,width:1.5});
-  face.moveTo(2,-8).lineTo(9,-7).stroke({color:0x263247,width:1.5});
-  // Silhouette capillaire en mèches séparées pour donner du volume au profil.
-  const hair = new Graphics();
-  hair.moveTo(-12,-5).lineTo(-17,-17).lineTo(-7,-14).lineTo(-4,-25)
-    .lineTo(3,-17).lineTo(12,-20).lineTo(10,-8).lineTo(5,-11)
-    .lineTo(-2,-8).closePath().fill({color: facing > 0 ? 0x9fb6cc : 0x111827});
-  hair.moveTo(-8,-13).lineTo(-3,-22).lineTo(0,-13).lineTo(7,-19)
-    .stroke({color: primary,width:2,alpha:.8});
-  head.addChild(face, hair);
-  if (facing < 0) {
-    // Queue longue attachée et mèches arrière propres à Kael.
-    const tiedHair = new Graphics();
-    tiedHair.moveTo(-5,-17).lineTo(-15,-23).lineTo(-21,-13).lineTo(-17,4)
-      .lineTo(-23,22).lineTo(-13,15).lineTo(-9,-1).lineTo(-2,-9)
-      .closePath().fill({color:0x080d16}).stroke({color:primary,width:1.3,alpha:.8});
-    tiedHair.moveTo(-15,-12).lineTo(-19,7).lineTo(-15,14)
-      .stroke({color:0x536071,width:1.5,alpha:.75});
-    head.addChildAt(tiedHair,0);
-  }
-  root.addChild(head);
-
-  const armL = segment(29,8,0x24334a,primary);
-  armL.position.set(-14,-91); torso.addChild(armL);
-  const foreL = segment(27,6,0x1b293d,primary);
-  foreL.position.set(0,29); armL.addChild(foreL);
-  const armR = segment(29,8,0x24334a,primary);
-  armR.position.set(14,-91); torso.addChild(armR);
-  const foreR = segment(27,6,0x1b293d,primary);
-  foreR.position.set(0,29); armR.addChild(foreR);
-
-  const legL = segment(34,10,0x111b2b,primary);
-  legL.position.set(-8,-40); root.addChild(legL);
-  const shinL = segment(34,8,0x172438,primary);
-  shinL.position.set(0,34); legL.addChild(shinL);
-  const legR = segment(34,10,0x111b2b,primary);
-  legR.position.set(8,-40); root.addChild(legR);
-  const shinR = segment(34,8,0x172438,primary);
-  shinR.position.set(0,34); legR.addChild(shinR);
-
-  const coat = new Graphics();
-  coat.moveTo(-13,-63).lineTo(-23,-5).lineTo(-8,7).lineTo(0,-18).lineTo(9,7).lineTo(23,-5).lineTo(13,-63)
-    .fill({color:0x14243a,alpha:.8}).stroke({color:primary,width:1.5,alpha:.75});
-  root.addChildAt(coat,root.children.indexOf(torso)+1);
-  // Deux pans de manteau superposés : leur rotation est animée dans la boucle.
-  const coatTailL = new Graphics();
-  coatTailL.moveTo(-11,-59).lineTo(-25,-6).lineTo(-34,18).lineTo(-8,4).lineTo(-3,-22)
-    .closePath().fill({color:0x172b43,alpha:.92}).stroke({color:primary,width:1,alpha:.65});
-  const coatTailR = new Graphics();
-  coatTailR.moveTo(11,-59).lineTo(25,-6).lineTo(34,18).lineTo(8,4).lineTo(3,-22)
-    .closePath().fill({color:0x101d31,alpha:.92}).stroke({color:primary,width:1,alpha:.65});
-  root.addChild(coatTailL,coatTailR);
-
-  const energy = new Graphics();
-  root.addChild(energy);
-  root.scale.x=facing;
-  // Épaulettes et liserés lumineux pour mieux séparer les volumes.
-  const shoulderL = new Graphics();
-  shoulderL.moveTo(-15,-98).lineTo(-25,-91).lineTo(-20,-81).lineTo(-11,-86)
-    .closePath().fill({color:0x26364e}).stroke({color:primary,width:1.5});
-  const shoulderR = new Graphics();
-  shoulderR.moveTo(15,-98).lineTo(25,-91).lineTo(20,-81).lineTo(11,-86)
-    .closePath().fill({color:0x26364e}).stroke({color:primary,width:1.5});
-  torso.addChild(shoulderL,shoulderR);
-  // Gants et bottes renforcés, visibles même pendant les poses rapides.
-  const gear = new Graphics();
-  gear.roundRect(-19,-68,10,9,3).fill({color:0x0b1423}).stroke({color:primary,width:1.4});
-  gear.roundRect(9,-68,10,9,3).fill({color:0x0b1423}).stroke({color:primary,width:1.4});
-  gear.moveTo(-14,-5).lineTo(-19,1).lineTo(-5,3).stroke({color:primary,width:2});
-  gear.moveTo(14,-5).lineTo(19,1).lineTo(5,3).stroke({color:primary,width:2});
-  root.addChild(gear);
-  root.userData={aura,energy,primary,glow,armL,foreL,armR,foreR,legL,shinL,legR,shinR,head,torso,shadow,coatTailL,coatTailR,gear};
-  return root;
-}
-function poseFighter(f, t, style, intensity=0) {
-  const {armL,foreL,armR,foreR,legL,shinL,legR,shinR,head,torso,shadow}=f.userData;
-  const swing=Math.sin(t*7+style);
-  const run=Math.max(0,Math.sin(t*5+style));
-  const guard=Math.max(0,Math.sin(t*2.4+style));
-  // Garde plus haute et compression du corps sous forte intensité.
-  const brace=Math.min(1,intensity);
-  // Alternance garde haute / extension de frappe / retour compact.
-  const attack=Math.max(0,Math.sin(t*2.1+style*.7));
-  armL.rotation=-.62+swing*.14-brace*.58;
-  foreL.rotation=.68+guard*.16-brace*.18;
-  armR.rotation=.28-swing*.16+brace*.82-attack*.22;
-  foreR.rotation=-.72-guard*.16-brace*.35+attack*.28;
-  legL.rotation=-.12+run*.48-intensity*.2;
-  shinL.rotation=.18+Math.max(0,-run)*.55;
-  legR.rotation=.12-run*.48+intensity*.25;
-  shinR.rotation=.12+Math.max(0,run)*.55;
-  torso.rotation=Math.sin(t*3+style)*.035+intensity*.12;
-  torso.scale.y=1-brace*.055;
-  head.rotation=-torso.rotation*.6-brace*.035;
-  shadow.scale.x=1+intensity*.15;
-}
-const ren = makeFighter(0x39c8ff,0x159bff,1);
-const kael = makeFighter(0xff405e,0xff153c,-1);
-fighters.addChild(ren,kael);
-
-const titleStyle = new TextStyle({fontFamily:"Arial",fontSize:12,fontWeight:"bold",fill:"#d9e8ff",letterSpacing:3});
-const labelRen = new Text({text:"REN",style:titleStyle});
-const labelKael = new Text({text:"KAEL",style:titleStyle});
-world.addChild(labelRen,labelKael);
-
-function drawBackground(w,h,t) {
-  bg.clear();
-  bg.rect(0,0,w,h).fill({color:0x080d1b});
-  bg.circle(w*.5,h*.22,Math.min(w*.22,95)).fill({color:0x9bb9d8,alpha:.10});
-  bg.circle(w*.5,h*.22,Math.min(w*.18,78)).fill({color:0xb9d5ef,alpha:.08});
-  // Distant storm clouds and bridge silhouettes.
-  for(let i=0;i<8;i++){
-    const x=(i/7)*w;
-    bg.ellipse(x,h*.31+Math.sin(i*2+t*.3)*8,w*.18,18).fill({color:0x25344f,alpha:.23});
-  }
-  bg.moveTo(0,h*.67).lineTo(w*.22,h*.59).lineTo(w*.5,h*.65).lineTo(w*.78,h*.58).lineTo(w,h*.67).lineTo(w,h).lineTo(0,h).closePath().fill({color:0x111a2b});
-  for(let i=0;i<12;i++){
-    const x=i*w/11;
-    bg.moveTo(x,h*.68).lineTo(x+(i%2?12:-8),h).stroke({color:0x31415a,width:1,alpha:.35});
-  }
-  bg.moveTo(0,h*.68).lineTo(w,h*.68).stroke({color:0x71839e,width:2,alpha:.45});
-  // Lightning in the far sky.
-  if(Math.sin(t*1.7)>0.92){
-    line(bg,[[w*.78,h*.12],[w*.72,h*.25],[w*.76,h*.25],[w*.68,h*.42]],0x9edfff,2,.8);
-  }
-  bg.rect(0,0,w,h).fill({color:0x02040b,alpha:.035});
-}
-
-function resize() {
-  const w=stage.clientWidth||360, h=stage.clientHeight||640;
-  const scale=Math.min(w/360,h/640);
-  world.scale.set(scale);
-  world.position.set((w-360*scale)/2,(h-640*scale)/2);
-  drawBackground(360,640,currentTime);
-  ren.position.set(104,420); kael.position.set(256,420);
-  labelRen.position.set(72,470); labelKael.position.set(230,470);
-}
-let currentTime=0, playing=true, last=performance.now();
-function burst(x,y,color,t,amount=12) {
-  const g=new Graphics();
-  for(let i=0;i<amount;i++){
-    const a=(i/amount)*Math.PI*2+t*2;
-    const r=16+((i*17)%34);
-    g.moveTo(x+Math.cos(a)*8,y+Math.sin(a)*8).lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r).stroke({color,width:i%3===0?3:1,alpha:.8});
-  }
-  effects.addChild(g);
-  setTimeout(()=>g.destroy(),180);
-}
-// Chorégraphie déterministe : chaque ligne = [temps, x, y, rotation, intensité].
-const renTrack = [
-  [0,104,420,0,0],[1.2,104,420,0,0],[2.1,110,416,.02,.1],
-  [3.1,145,392,.16,.7],[3.7,151,405,.08,.35],[4.5,132,420,-.08,.15],
-  [5.4,124,420,-.04,.2],[5.78,137,414,.18,.72],[6.12,129,422,-.16,.55],[6.8,145,398,.22,1],[7.35,126,420,-.12,.25],
-  [8.2,119,416,0,.2],[8.8,119,400,-.04,.35],[9.7,136,384,.12,.65],
-  [10.8,169,365,.22,1],[11.45,153,392,-.12,.5],[12.5,125,420,0,.15],
-  [15,104,420,0,0]
-];
-const kaelTrack = [
-  [0,256,420,0,0],[1.2,256,420,0,0],[2.1,250,416,-.02,.1],
-  [3.1,224,408,-.12,.5],[3.7,216,420,-.08,.25],[4.5,241,420,.06,.1],
-  [5.4,248,420,.04,.2],[5.78,231,420,-.12,.58],[6.12,219,412,-.24,.9],[6.8,218,397,-.2,.8],[7.35,238,420,.12,.3],
-  [8.2,246,416,0,.2],[8.8,247,399,.06,.4],[9.7,222,382,-.12,.7],
-  [10.8,191,367,-.22,1],[11.45,211,394,.12,.55],[12.5,245,420,0,.15],
-  [15,256,420,0,0]
-];
-function sampleTrack(track,t) {
-  let a=track[0], b=track[track.length-1];
-  for(let i=0;i<track.length-1;i++){if(t>=track[i][0]&&t<=track[i+1][0]){a=track[i];b=track[i+1];break;}}
-  const span=Math.max(.0001,b[0]-a[0]);
-  const u=Math.max(0,Math.min(1,(t-a[0])/span));
-  const eased=u*u*(3-2*u);
-  return a.slice(1).map((v,i)=>v+(b[i+1]-v)*eased);
-}
-const particleFx = new Graphics();
-effects.addChild(particleFx);
-const motionFx = new Graphics();
-effects.addChild(motionFx);
-const impactFx = new Graphics();
-effects.addChild(impactFx);
-function render(t) {
-  currentTime=t;
-  const w=stage.clientWidth||360,h=stage.clientHeight||640,scale=Math.min(w/360,h/640);
-  world.scale.set(scale);
-  const shakeRx=Math.max(0,1-Math.abs(t-10.8)/.55);
-  const shakeRy=Math.max(0,1-Math.abs(t-6.8)/.28);
-  const shake=shakeRx*7+shakeRy*3;
-  world.position.set((w-360*scale)/2+Math.sin(t*91)*shake*scale,
-    (h-640*scale)/2+Math.cos(t*77)*shake*.65*scale);
-  drawBackground(360,640,t);
-  const [rx,ry,rr,ri]=sampleTrack(renTrack,t);
-  const [kx,ky,kr,ki]=sampleTrack(kaelTrack,t);
-  const clash=Math.max(0,1-Math.abs(t-10.8)/.85);
-  const evade=Math.max(0,1-Math.abs(t-4.05)/.42);
-  const recovery=Math.max(0,1-Math.abs(t-7.35)/.48);
-  const charge=Math.max(0,1-Math.abs(t-8.8)/1.5);
-  const dash=Math.max(0,1-Math.abs(t-3.1)/.75);
-  const renStrike=Math.max(0,1-Math.abs(t-6.8)/.42);
-  const kaelStrike=Math.max(0,1-Math.abs(t-6.25)/.42);
-  const renJab=Math.max(0,1-Math.abs(t-5.78)/.24);
-  const kaelGuard=Math.max(0,1-Math.abs(t-5.78)/.34);
-  const kaelCounter=Math.max(0,1-Math.abs(t-6.12)/.23);
-  const renRecoil=Math.max(0,1-Math.abs(t-6.12)/.3);
-  const exchangeHit=Math.max(renJab,kaelCounter,renStrike,kaelStrike);
-  const jump=Math.max(0,1-Math.abs(t-10.8)/.9);
-  ren.position.set(rx+kaelCounter*5-renRecoil*9,ry-Math.sin(t*5)*2-jump*12+renRecoil*5);
-  kael.position.set(kx-renJab*5+kaelCounter*8,ky+Math.sin(t*4)*2-jump*9+kaelCounter*4);
-  ren.rotation=rr+Math.sin(t*5)*.012;
-  kael.rotation=kr-Math.sin(t*4)*.012;
-  poseFighter(ren,t,0,Math.max(ri,renStrike*.8,clash));
-  poseFighter(kael,t,1.8,Math.max(ki,kaelStrike*.8,clash));
-  // Esquive latérale puis reprise d'appui : silhouette lisible au lieu d'un simple balancement.
-  ren.userData.torso.rotation-=evade*.2;
-  ren.userData.legL.rotation-=evade*.65;
-  ren.userData.legR.rotation+=evade*.35;
-  kael.userData.torso.rotation+=recovery*.12;
-  kael.userData.armL.rotation-=recovery*.35;
-  ren.userData.coatTailL.rotation=-.12-dash*.65-clash*.35+Math.sin(t*8)*.08;
-  ren.userData.coatTailR.rotation=.12-dash*.42+Math.sin(t*7+1)*.08;
-  kael.userData.coatTailL.rotation=-.1+kaelStrike*.5+clash*.28+Math.sin(t*7+2)*.1;
-  kael.userData.coatTailR.rotation=.1+kaelStrike*.7+Math.sin(t*8+1)*.1;
-  // Poses lisibles sur les articulations au moment des actions.
-  ren.userData.armR.rotation+=renStrike*-.9+clash*-.65;
-  ren.userData.foreR.rotation+=renStrike*-.7;
-  ren.userData.armL.rotation+=dash*.45+clash*.35;
-  kael.userData.armL.rotation+=kaelStrike*.95+clash*.7;
-  kael.userData.foreL.rotation+=kaelStrike*.65;
-  kael.userData.armR.rotation-=clash*.45;
-  // Échange rapproché en trois temps : jab de Ren, garde de Kael, contre puis recul.
-  ren.userData.armR.rotation-=renJab*1.12;
-  ren.userData.foreR.rotation+=renJab*.72;
-  ren.userData.armL.rotation-=renRecoil*.95;
-  ren.userData.foreL.rotation+=renRecoil*.55;
-  ren.userData.torso.rotation-=renRecoil*.16;
-  kael.userData.armL.rotation+=kaelGuard*.9-kaelCounter*.45;
-  kael.userData.foreL.rotation-=kaelGuard*.55;
-  kael.userData.armR.rotation+=kaelCounter*1.15;
-  kael.userData.foreR.rotation-=kaelCounter*.8;
-  kael.userData.torso.rotation+=kaelCounter*.18;
-  ren.userData.aura.alpha=.5+Math.sin(t*8)*.12+charge*.38+clash*.18;
-  kael.userData.aura.alpha=.5+Math.sin(t*7+1)*.14+clash*.32;
-  ren.userData.aura.scale.set(1+Math.sin(t*6)*.045+charge*.18);
-  kael.userData.aura.scale.set(1+Math.sin(t*5+1)*.05+clash*.14);
-  for(const [fighter,color,dir,power] of [
-    [ren,0x39c8ff,1,Math.max(charge,renStrike)],
-    [kael,0xff405e,-1,Math.max(kaelStrike,clash*.65)]
-  ]){
-    const e=fighter.userData.energy;e.clear();
-    for(let i=0;i<4;i++){
-      const yy=-88+i*22;
-      e.moveTo(-15,yy).lineTo(-5+Math.sin(t*10+i)*8,yy-10).lineTo(7,yy+3)
-        .stroke({color,width:2,alpha:.28+power*.65});
-    }
-    if(power>.05){
-      e.moveTo(dir*25,-65).lineTo(dir*(48+power*22),-91).lineTo(dir*34,-42)
-        .stroke({color,width:2+power*2.5,alpha:.65+power*.25});
-    }
-  }
-  // Particules déterministes : arcs électriques bleus et braises cramoisies.
-  // Un seul Graphics est réutilisé pour préserver les performances mobiles.
-  particleFx.clear();
-  for(let i=0;i<28;i++){
-    const isRen=i<14;
-    const baseX=isRen?rx:kx;
-    const baseY=isRen?ry:ky;
-    const phase=t*(isRen?2.8:2.2)+i*2.399;
-    const orbit=22+(i*13%38)+Math.sin(t*3+i)*5;
-    const px=baseX+Math.cos(phase)*orbit;
-    const py=baseY-70+Math.sin(phase*1.3)*orbit*1.35;
-    const alpha=.22+.5*(.5+.5*Math.sin(phase*2));
-    particleFx.circle(px,py,isRen?1.2+(i%3)*.55:1.1+(i%4)*.45)
-      .fill({color:isRen?0x65dfff:0xff536c,alpha});
-  }
-  if(clash>.05){
-    for(let i=0;i<18;i++){
-      const a=i*Math.PI/9+t*2;
-      const r=25+clash*42+(i%3)*8;
-      particleFx.circle(180+Math.cos(a)*r,365+Math.sin(a)*r,1.3+clash*1.5)
-        .fill({color:i%2?0x83e6ff:0xff7588,alpha:clash*.85});
-    }
-  }
-  // Traînées de vitesse persistantes et réutilisées : dash, frappes et collision.
-  motionFx.clear();
-  const speedPower=Math.max(dash,renStrike,kaelStrike,clash*.9);
-  if(speedPower>.04){
-    for(let i=0;i<15;i++){
-      const yy=245+i*13;
-      const offset=((i*37)%95)+speedPower*42;
-      motionFx.moveTo(180-offset,yy+Math.sin(i+t*18)*5)
-        .lineTo(180-offset-24-speedPower*48,yy+Math.sin(i+t*18)*5)
-        .stroke({color:i%3===0?0xff5570:0x75dfff,width:i%4===0?2.5:1,alpha:speedPower*(.18+(i%4)*.07)});
-    }
-  }
-  // Calques d'action façon anime 2D : smear frame, lame d'énergie et éclat.
-  actionFx.clear();
-  const slashCharge=Math.max(0,1-Math.abs(t-9.7)/.72);
-  const slashRelease=Math.max(0,1-Math.abs(t-10.22)/.34);
-  if(dash>.04){
-    // Silhouette fantôme courte derrière Ren pendant le dash.
-    actionFx.moveTo(rx-18,ry-126).lineTo(rx+4,ry-132).lineTo(rx+17,ry-73)
-      .lineTo(rx-2,ry-48).lineTo(rx-21,ry-78).closePath()
-      .fill({color:0x56d9ff,alpha:dash*.13});
-    actionFx.moveTo(rx-32,ry-104).quadraticCurveTo(rx-58,ry-72,rx-42,ry-35)
-      .stroke({color:0x8beaff,width:2.5,alpha:dash*.55});
-  }
-  if(slashCharge>.02 || slashRelease>.02){
-    const power=Math.max(slashCharge,slashRelease);
-    const cx=180, cy=356;
-    // Large ruban courbe cramoisi, bord clair et noyau lumineux.
-    actionFx.moveTo(cx-58,cy+48).quadraticCurveTo(cx+18,cy-82,cx+86,cy-106)
-      .stroke({color:0x7a102d,width:18*power,alpha:.48*power});
-    actionFx.moveTo(cx-58,cy+48).quadraticCurveTo(cx+18,cy-82,cx+86,cy-106)
-      .stroke({color:0xff315b,width:8*power,alpha:.9*power});
-    actionFx.moveTo(cx-48,cy+39).quadraticCurveTo(cx+18,cy-72,cx+78,cy-99)
-      .stroke({color:0xffd2df,width:2.2*power,alpha:power});
-    // Hachures de vitesse autour de la lame.
-    for(let i=0;i<7;i++){
-      const q=i/6;
-      const x=cx-38+q*105, y=cy+25-q*126;
-      actionFx.moveTo(x-12,y+8).lineTo(x+8,y-12)
-        .stroke({color:0xff7894,width:1.2,alpha:power*.6});
-    }
-  }
-  if(clash>.02){
-    const pulse=Math.max(0,1-Math.abs(t-10.8)/.22);
-    // Étoile d'impact à pointes irrégulières, dessinée comme un impact panel manga.
-    const cx=180,cy=365,outer=28+clash*42,inner=12+clash*13;
-    for(let i=0;i<16;i++){
-      const a=i*Math.PI/8;
-      const r=i%2===0?outer:inner;
-      const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
-      if(i===0) actionFx.moveTo(x,y); else actionFx.lineTo(x,y);
-    }
-    actionFx.closePath().fill({color:0xf5fbff,alpha:.16+clash*.25});
-    actionFx.circle(cx,cy,8+pulse*13).fill({color:0xffffff,alpha:pulse*.9});
-    for(let i=0;i<10;i++){
-      const a=i*Math.PI/5+t*1.4;
-      const r=outer+12+(i%3)*8;
-      actionFx.moveTo(cx+Math.cos(a)*inner,cy+Math.sin(a)*inner)
-        .lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)
-        .stroke({color:i%2?0x8cecff:0xff8198,width:1.5+clash,alpha:clash*.8});
-    }
-  }
-  // Anneau et rayons d'impact réutilisés, sans allocation par frame.
-  impactFx.clear();
-  // Débris du pont déclenchés par les impacts du corps-à-corps et le clash final.
-  const hitEvents=[{time:5.78,x:184,y:408,power:renJab,color:0x8bb6d8},{time:6.12,x:181,y:405,power:kaelCounter,color:0xff7188},{time:6.8,x:180,y:402,power:renStrike,color:0x7de5ff},{time:10.8,x:180,y:430,power:clash,color:0xc5d5e8}];
-  for(const hit of hitEvents){
-    if(hit.power>.025){
-      for(let i=0;i<13;i++){
-        const a=i*2.399+hit.time*1.7;
-        const travel=(10+(i%5)*9)*hit.power;
-        const px=hit.x+Math.cos(a)*travel;
-        const py=hit.y+Math.sin(a)*travel+hit.power*(i%4)*7;
-        const size=(1.2+(i%4)*.8)*hit.power;
-        impactFx.moveTo(px,py).lineTo(px+Math.cos(a)*size*2,py+Math.sin(a)*size*2+size)
-          .stroke({color:hit.color,width:size,alpha:hit.power*.8});
-      }
-      impactFx.circle(hit.x,hit.y,5+hit.power*13).stroke({color:hit.color,width:1+hit.power*2,alpha:hit.power*.5});
-    }
-  }
-  if(clash>.01){
-    // Fissures radiales sur le pont au point de collision.
-    for(let i=0;i<8;i++){
-      const a=i*Math.PI/4+.12;
-      impactFx.moveTo(180+Math.cos(a)*12,430+Math.sin(a)*5)
-        .lineTo(180+Math.cos(a)*(28+clash*42),430+Math.sin(a)*(10+clash*16))
-        .stroke({color:0x91a8c7,width:1.2+clash,alpha:clash*.65});
-    }
-    const radius=18+clash*64;
-    impactFx.circle(180,365,radius).stroke({color:0xffffff,width:3+clash*4,alpha:clash*.9});
-    impactFx.circle(180,365,radius*.58).stroke({color:0x70dfff,width:2+clash*2,alpha:clash});
-    for(let i=0;i<12;i++){
-      const a=i*Math.PI/6+t*1.8;
-      impactFx.moveTo(180+Math.cos(a)*radius*.7,365+Math.sin(a)*radius*.7)
-        .lineTo(180+Math.cos(a)*(radius+18),365+Math.sin(a)*(radius+18))
-        .stroke({color:i%2?0x39c8ff:0xff405e,width:2,alpha:clash*.75});
-    }
-  }
-  labelRen.alpha=.7+Math.sin(t*4)*.2; labelKael.alpha=.7+Math.sin(t*4+1)*.2;
-  document.querySelector("#timecode").textContent=`00:${String(Math.floor(t)).padStart(2,"0")} / 00:15`;
-  document.querySelector("#scrub").value=String(t);
-}
-function tick(now){
-  const dt=Math.min((now-last)/1000,.05);last=now;
-  if(playing) currentTime=(currentTime+dt)%15;
-  render(currentTime);
-  requestAnimationFrame(tick);
-}
-new ResizeObserver(resize).observe(stage);
-resize();
-requestAnimationFrame(tick);
-
-document.querySelector("#play").addEventListener("click",e=>{
-  playing=!playing;e.currentTarget.textContent=playing?"Ⅱ PAUSE":"▶ PLAY";
-});
-document.querySelector("#restart").addEventListener("click",()=>{currentTime=0;playing=true;document.querySelector("#play").textContent="Ⅱ PAUSE";});
-document.querySelector("#scrub").addEventListener("input",e=>{currentTime=Number(e.target.value);playing=false;document.querySelector("#play").textContent="▶ PLAY";render(currentTime);});
+function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;if(playing){time+=dt;if(time>15)time=0;}render(time);requestAnimationFrame(frame);}
+$("#play").addEventListener("click",()=>{playing=!playing;$("#play").textContent=playing?"Ⅱ PAUSE":"▶ PLAY";});
+$("#restart").addEventListener("click",()=>{time=0;playing=true;$("#play").textContent="Ⅱ PAUSE";render(0);});
+$("#scrub").addEventListener("input",e=>{time=Number(e.target.value);playing=false;$("#play").textContent="▶ PLAY";render(time);});
+$("#cinema").addEventListener("click",()=>{cinema=!cinema;document.body.classList.toggle("cinema",cinema);$("#cinema").textContent=cinema?"EXIT CINEMA":"CINEMA VIEW";});
+requestAnimationFrame(frame);
