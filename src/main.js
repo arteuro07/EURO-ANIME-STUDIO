@@ -4,11 +4,11 @@ import "./style.css";
 const appRoot = document.querySelector("#app");
 appRoot.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="brand-mark">E</span><div><strong>EURO ANIME STUDIO</strong><small>2.5D COMBAT ENGINE · V0.6</small></div></div>
-    <div class="status"><i></i> ENGINE READY</div>
+    <div class="brand"><span class="brand-mark">E</span><div><strong>EURO ANIME STUDIO</strong><small>2.5D COMBAT ENGINE · V0.7</small></div></div>
+    <div class="status"><i></i> ENGINE READY · V0.7</div>
   </header>
   <main>
-    <section class="intro"><div class="eyebrow">ORIGINAL ANIME PRODUCTION · CHARACTER PASS 02</div><h1>COMBAT TEST <em>001</em></h1><p>Ren contre Kael — première scène interactive du moteur.</p></section>
+    <section class="intro"><div class="eyebrow">ORIGINAL ANIME PRODUCTION · ANATOMY PASS 03</div><h1>COMBAT TEST <em>001</em></h1><p>Ren contre Kael — première scène interactive du moteur.</p></section>
     <section class="stage-wrap">
       <div class="stage-head"><span>SCENE 01 / THE STORM BRIDGE</span><span id="timecode">00:00 / 00:15</span></div>
       <div id="stage" aria-label="Prévisualisation animée du combat Ren contre Kael"></div>
@@ -49,9 +49,19 @@ function line(g, points, color, width=2, alpha=1) {
 function segment(length, thickness, color, accent) {
   const pivot = new Container();
   const shape = new Graphics();
-  shape.moveTo(0,0).lineTo(0,length).stroke({color,width:thickness,cap:"round"});
-  shape.circle(0,0,thickness*.56).fill({color:accent});
-  shape.circle(0,length,thickness*.48).fill({color});
+  // Membres fuselés en volumes polygonaux plutôt qu'en simples traits.
+  const half=thickness*.5;
+  shape.moveTo(-half*.72,0).lineTo(half*.78,0)
+    .lineTo(half,length*.22).lineTo(half*.78,length*.72)
+    .lineTo(half*.48,length).lineTo(-half*.48,length)
+    .lineTo(-half*.78,length*.72).lineTo(-half,length*.22)
+    .closePath().fill({color}).stroke({color:0x080f1d,width:1.25,alpha:.9});
+  shape.moveTo(-half*.22,3).lineTo(-half*.3,length*.68)
+    .stroke({color:0xb9d5ef,width:Math.max(1,thickness*.16),alpha:.36});
+  shape.moveTo(-half*.72,length*.68).lineTo(half*.72,length*.68)
+    .stroke({color:accent,width:Math.max(1,thickness*.2),alpha:.8});
+  shape.ellipse(0,0,half*.8,half*.72).fill({color:accent,alpha:.9});
+  shape.ellipse(0,length,half*.72,half*.62).fill({color:0x080f1d,alpha:.8});
   // Reflet latéral et manchette pour donner une lecture de volume aux membres.
   shape.moveTo(-thickness*.28,5).lineTo(-thickness*.28,length-5)
     .stroke({color:0xb9d5ef,width:Math.max(1,thickness*.16),alpha:.34});
@@ -77,6 +87,10 @@ function makeFighter(primary, glow, facing=1) {
   chest.moveTo(-12,-20).lineTo(-17,13).lineTo(-12,37).lineTo(0,43).lineTo(12,37).lineTo(17,13).lineTo(12,-20).closePath()
     .fill({color:0x182235}).stroke({color:primary,width:2});
   chest.moveTo(-8,-8).lineTo(0,18).lineTo(8,-8).stroke({color:primary,width:2,alpha:.9});
+  chest.moveTo(-13,-10).quadraticCurveTo(-6,-18,0,-12).quadraticCurveTo(7,-18,13,-10)
+    .stroke({color:0x9fb6cc,width:1.2,alpha:.55});
+  chest.moveTo(-10,12).quadraticCurveTo(0,19,10,12)
+    .stroke({color:0x050a14,width:1.5,alpha:.8});
   chest.moveTo(-15,10).lineTo(-24,43).lineTo(-17,60).lineTo(-5,39).stroke({color:0x202e46,width:5});
   torso.addChild(chest);
   // Plastron segmenté, coutures et ceinture : détails de costume distincts.
@@ -102,11 +116,15 @@ function makeFighter(primary, glow, facing=1) {
   face.ellipse(0,0,12,16).fill({color:0xc99b83}).stroke({color:0x111827,width:2});
   face.moveTo(-12,-5).lineTo(-10,-17).lineTo(-2,-22).lineTo(10,-16).lineTo(13,-5).lineTo(5,-10).lineTo(-2,-8).closePath().fill({color:0x172033});
   // Regard, sourcil et détails du visage pour une lecture plus nette.
-  face.moveTo(2,-3).lineTo(9,-3).stroke({color:0x182033,width:2.2,cap:"round"});
-  face.circle(6,-2,1.8).fill({color:primary});
-  face.moveTo(4,5).lineTo(8,5).stroke({color:0x754f4b,width:1,alpha:.75});
-  face.moveTo(9,0).lineTo(11,2).stroke({color:0x754f4b,width:1,alpha:.6});
-  face.moveTo(1,-7).lineTo(9,-8).stroke({color:0x263247,width:1.5});
+  // Deux yeux stylisés, paupières, nez et bouche : expression plus lisible.
+  face.moveTo(-8,-4).lineTo(-2,-5).stroke({color:0x182033,width:2.1,cap:"round"});
+  face.moveTo(2,-5).lineTo(9,-4).stroke({color:0x182033,width:2.1,cap:"round"});
+  face.ellipse(-5,-2,2.1,1.5).fill({color:primary});
+  face.ellipse(6,-2,2.1,1.5).fill({color:primary});
+  face.moveTo(0,-1).lineTo(-1,3).lineTo(1,4).stroke({color:0x754f4b,width:1,alpha:.65});
+  face.moveTo(-3,8).quadraticCurveTo(1,10,5,7).stroke({color:0x754f4b,width:1.2,alpha:.85});
+  face.moveTo(-8,-7).lineTo(-2,-8).stroke({color:0x263247,width:1.5});
+  face.moveTo(2,-8).lineTo(9,-7).stroke({color:0x263247,width:1.5});
   // Silhouette capillaire en mèches séparées pour donner du volume au profil.
   const hair = new Graphics();
   hair.moveTo(-12,-5).lineTo(-17,-17).lineTo(-7,-14).lineTo(-4,-25)
@@ -186,10 +204,12 @@ function poseFighter(f, t, style, intensity=0) {
   const guard=Math.max(0,Math.sin(t*2.4+style));
   // Garde plus haute et compression du corps sous forte intensité.
   const brace=Math.min(1,intensity);
-  armL.rotation=-.48+swing*.18-brace*.72;
-  foreL.rotation=.52+guard*.18-brace*.22;
-  armR.rotation=.38-swing*.18+brace*1.02;
-  foreR.rotation=-.62-guard*.18-brace*.42;
+  // Alternance garde haute / extension de frappe / retour compact.
+  const attack=Math.max(0,Math.sin(t*2.1+style*.7));
+  armL.rotation=-.62+swing*.14-brace*.58;
+  foreL.rotation=.68+guard*.16-brace*.18;
+  armR.rotation=.28-swing*.16+brace*.82-attack*.22;
+  foreR.rotation=-.72-guard*.16-brace*.35+attack*.28;
   legL.rotation=-.12+run*.48-intensity*.2;
   shinL.rotation=.18+Math.max(0,-run)*.55;
   legR.rotation=.12-run*.48+intensity*.25;
