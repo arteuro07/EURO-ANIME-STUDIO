@@ -4,7 +4,7 @@ import "./style.css";
 const appRoot = document.querySelector("#app");
 appRoot.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="brand-mark">E</span><div><strong>EURO ANIME STUDIO</strong><small>2.5D COMBAT ENGINE · V1.0</small></div></div>
+    <div class="brand"><span class="brand-mark">E</span><div><strong>EURO ANIME STUDIO</strong><small>2.5D COMBAT ENGINE · V0.4</small></div></div>
     <div class="status"><i></i> ENGINE READY</div>
   </header>
   <main>
@@ -12,7 +12,7 @@ appRoot.innerHTML = `
     <section class="stage-wrap">
       <div class="stage-head"><span>SCENE 01 / THE STORM BRIDGE</span><span id="timecode">00:00 / 00:15</span></div>
       <div id="stage" aria-label="Prévisualisation animée du combat Ren contre Kael"></div>
-      <div class="stage-foot"><span>PREVIEW · 9:16</span><span>PIXIJ S · REAL-TIME</span></div>
+      <div class="stage-foot"><span>PREVIEW · 9:16</span><span>PIXIJS · REAL-TIME</span></div>
     </section>
     <section class="controls">
       <div class="transport"><button id="play" class="primary">Ⅱ PAUSE</button><button id="restart">↺ RESTART</button><label class="scrub-label">TIMELINE <input id="scrub" type="range" min="0" max="15" step=".01" value="0"></label></div>
@@ -85,7 +85,14 @@ function makeFighter(primary, glow, facing=1) {
   face.ellipse(0,0,12,16).fill({color:0xc99b83}).stroke({color:0x111827,width:2});
   face.moveTo(-12,-5).lineTo(-10,-17).lineTo(-2,-22).lineTo(10,-16).lineTo(13,-5).lineTo(5,-10).lineTo(-2,-8).closePath().fill({color:0x172033});
   face.moveTo(3,1).lineTo(9,1).stroke({color:primary,width:2});
-  head.addChild(face);
+  // Silhouette capillaire en mèches séparées pour donner du volume au profil.
+  const hair = new Graphics();
+  hair.moveTo(-12,-5).lineTo(-17,-17).lineTo(-7,-14).lineTo(-4,-25)
+    .lineTo(3,-17).lineTo(12,-20).lineTo(10,-8).lineTo(5,-11)
+    .lineTo(-2,-8).closePath().fill({color: facing > 0 ? 0x9fb6cc : 0x111827});
+  hair.moveTo(-8,-13).lineTo(-3,-22).lineTo(0,-13).lineTo(7,-19)
+    .stroke({color: primary,width:2,alpha:.8});
+  head.addChild(face, hair);
   root.addChild(head);
 
   const armL = segment(29,8,0x24334a,primary);
@@ -110,11 +117,19 @@ function makeFighter(primary, glow, facing=1) {
   coat.moveTo(-13,-63).lineTo(-23,-5).lineTo(-8,7).lineTo(0,-18).lineTo(9,7).lineTo(23,-5).lineTo(13,-63)
     .fill({color:0x14243a,alpha:.8}).stroke({color:primary,width:1.5,alpha:.75});
   root.addChildAt(coat,root.children.indexOf(torso)+1);
+  // Deux pans de manteau superposés : leur rotation est animée dans la boucle.
+  const coatTailL = new Graphics();
+  coatTailL.moveTo(-11,-59).lineTo(-25,-6).lineTo(-34,18).lineTo(-8,4).lineTo(-3,-22)
+    .closePath().fill({color:0x172b43,alpha:.92}).stroke({color:primary,width:1,alpha:.65});
+  const coatTailR = new Graphics();
+  coatTailR.moveTo(11,-59).lineTo(25,-6).lineTo(34,18).lineTo(8,4).lineTo(3,-22)
+    .closePath().fill({color:0x101d31,alpha:.92}).stroke({color:primary,width:1,alpha:.65});
+  root.addChild(coatTailL,coatTailR);
 
   const energy = new Graphics();
   root.addChild(energy);
   root.scale.x=facing;
-  root.userData={aura,energy,primary,glow,armL,foreL,armR,foreR,legL,shinL,legR,shinR,head,torso,shadow};
+  root.userData={aura,energy,primary,glow,armL,foreL,armR,foreR,legL,shinL,legR,shinR,head,torso,shadow,coatTailL,coatTailR};
   return root;
 }
 function poseFighter(f, t, style, intensity=0) {
@@ -211,12 +226,19 @@ function sampleTrack(track,t) {
   const eased=u*u*(3-2*u);
   return a.slice(1).map((v,i)=>v+(b[i+1]-v)*eased);
 }
+const motionFx = new Graphics();
+effects.addChild(motionFx);
 const impactFx = new Graphics();
 effects.addChild(impactFx);
 function render(t) {
   currentTime=t;
   const w=stage.clientWidth||360,h=stage.clientHeight||640,scale=Math.min(w/360,h/640);
-  world.scale.set(scale); world.position.set((w-360*scale)/2,(h-640*scale)/2);
+  world.scale.set(scale);
+  const shakeRx=Math.max(0,1-Math.abs(t-10.8)/.55);
+  const shakeRy=Math.max(0,1-Math.abs(t-6.8)/.28);
+  const shake=shakeRx*7+shakeRy*3;
+  world.position.set((w-360*scale)/2+Math.sin(t*91)*shake*scale,
+    (h-640*scale)/2+Math.cos(t*77)*shake*.65*scale);
   drawBackground(360,640,t);
   const [rx,ry,rr,ri]=sampleTrack(renTrack,t);
   const [kx,ky,kr,ki]=sampleTrack(kaelTrack,t);
@@ -232,6 +254,10 @@ function render(t) {
   kael.rotation=kr-Math.sin(t*4)*.012;
   poseFighter(ren,t,0,Math.max(ri,renStrike*.8,clash));
   poseFighter(kael,t,1.8,Math.max(ki,kaelStrike*.8,clash));
+  ren.userData.coatTailL.rotation=-.12-dash*.65-clash*.35+Math.sin(t*8)*.08;
+  ren.userData.coatTailR.rotation=.12-dash*.42+Math.sin(t*7+1)*.08;
+  kael.userData.coatTailL.rotation=-.1+kaelStrike*.5+clash*.28+Math.sin(t*7+2)*.1;
+  kael.userData.coatTailR.rotation=.1+kaelStrike*.7+Math.sin(t*8+1)*.1;
   // Poses lisibles sur les articulations au moment des actions.
   ren.userData.armR.rotation+=renStrike*-.9+clash*-.65;
   ren.userData.foreR.rotation+=renStrike*-.7;
@@ -254,6 +280,18 @@ function render(t) {
     if(power>.05){
       e.moveTo(dir*25,-65).lineTo(dir*(48+power*22),-91).lineTo(dir*34,-42)
         .stroke({color,width:2+power*2.5,alpha:.65+power*.25});
+    }
+  }
+  // Traînées de vitesse persistantes et réutilisées : dash, frappes et collision.
+  motionFx.clear();
+  const speedPower=Math.max(dash,renStrike,kaelStrike,clash*.9);
+  if(speedPower>.04){
+    for(let i=0;i<15;i++){
+      const yy=245+i*13;
+      const offset=((i*37)%95)+speedPower*42;
+      motionFx.moveTo(180-offset,yy+Math.sin(i+t*18)*5)
+        .lineTo(180-offset-24-speedPower*48,yy+Math.sin(i+t*18)*5)
+        .stroke({color:i%3===0?0xff5570:0x75dfff,width:i%4===0?2.5:1,alpha:speedPower*(.18+(i%4)*.07)});
     }
   }
   // Anneau et rayons d'impact réutilisés, sans allocation par frame.
