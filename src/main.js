@@ -1,0 +1,176 @@
+import { Application, Container, Graphics, Text, TextStyle } from "pixi.js";
+import "./style.css";
+
+const appRoot = document.querySelector("#app");
+appRoot.innerHTML = `
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">E</span><div><strong>EURO ANIME STUDIO</strong><small>2.5D COMBAT ENGINE · V1.0</small></div></div>
+    <div class="status"><i></i> ENGINE READY</div>
+  </header>
+  <main>
+    <section class="intro"><div class="eyebrow">ORIGINAL ANIME PRODUCTION</div><h1>COMBAT TEST <em>001</em></h1><p>Ren contre Kael — première scène interactive du moteur.</p></section>
+    <section class="stage-wrap">
+      <div class="stage-head"><span>SCENE 01 / THE STORM BRIDGE</span><span id="timecode">00:00 / 00:15</span></div>
+      <div id="stage" aria-label="Prévisualisation animée du combat Ren contre Kael"></div>
+      <div class="stage-foot"><span>PREVIEW · 9:16</span><span>PIXIJ S · REAL-TIME</span></div>
+    </section>
+    <section class="controls">
+      <div class="transport"><button id="play" class="primary">Ⅱ PAUSE</button><button id="restart">↺ RESTART</button><label class="scrub-label">TIMELINE <input id="scrub" type="range" min="0" max="15" step=".01" value="0"></label></div>
+      <div class="character-row">
+        <article class="fighter blue"><span class="orb"></span><div><b>REN</b><small>VOLT / BLUE ARC</small></div><strong>01</strong></article>
+        <article class="fighter red"><span class="orb"></span><div><b>KAEL</b><small>ABYSS / CRIMSON FLAME</small></div><strong>02</strong></article>
+      </div>
+    </section>
+    <footer><span>EURO ANIME STUDIO</span><span>NO PAID API · ORIGINAL ASSETS · BUILD 001</span></footer>
+  </main>
+`;
+
+const stage = document.querySelector("#stage");
+const app = new Application();
+await app.init({ background: "#080d1b", antialias: true, resizeTo: stage, resolution: Math.min(devicePixelRatio || 1, 2), autoDensity: true });
+stage.appendChild(app.canvas);
+app.canvas.setAttribute("role", "img");
+app.canvas.setAttribute("aria-label", "Deux combattants anime stylisés dans une arène nocturne");
+
+const world = new Container();
+app.stage.addChild(world);
+const bg = new Graphics();
+world.addChild(bg);
+const effects = new Container();
+world.addChild(effects);
+const fighters = new Container();
+world.addChild(fighters);
+
+function line(g, points, color, width=2, alpha=1) {
+  g.moveTo(points[0][0], points[0][1]);
+  for (let i=1;i<points.length;i++) g.lineTo(points[i][0], points[i][1]);
+  g.stroke({ color, width, alpha, cap:"round", join:"round" });
+}
+function makeFighter(primary, glow, facing=1) {
+  const root = new Container();
+  const aura = new Graphics();
+  aura.circle(0, -72, 48).fill({color:glow,alpha:.08});
+  aura.ellipse(0, -8, 34, 82).fill({color:glow,alpha:.10});
+  root.addChild(aura);
+  const body = new Graphics();
+  // Original graphic silhouette: head, torso, coat, limbs and energy seams.
+  body.circle(0, -116, 15).fill({color:0x111827}).stroke({color:primary,width:2});
+  body.moveTo(-11,-101).lineTo(-18,-58).lineTo(-30,-15).lineTo(-17,-10).lineTo(0,-48).lineTo(16,-10).lineTo(30,-15).lineTo(17,-58).lineTo(11,-101).closePath().fill({color:0x182235}).stroke({color:primary,width:2});
+  body.moveTo(-12,-96).lineTo(-26,-72).lineTo(-42,-39).lineTo(-34,-34).lineTo(-8,-60).stroke({color:primary,width:7,cap:"round"});
+  body.moveTo(12,-96).lineTo(28,-72).lineTo(40,-43).stroke({color:primary,width:7,cap:"round"});
+  body.moveTo(-9,-15).lineTo(-16,25).lineTo(-20,54).stroke({color:0x101827,width:10,cap:"round"});
+  body.moveTo(9,-15).lineTo(17,25).lineTo(22,54).stroke({color:0x101827,width:10,cap:"round"});
+  body.moveTo(-16,-89).lineTo(-3,-69).lineTo(7,-87).stroke({color:primary,width:2,alpha:.9});
+  body.moveTo(-22,-8).lineTo(-35,5).lineTo(-44,1).stroke({color:primary,width:2});
+  root.addChild(body);
+  const energy = new Graphics();
+  root.addChild(energy);
+  root.scale.x = facing;
+  root.userData = { aura, body, energy, primary, glow };
+  return root;
+}
+const ren = makeFighter(0x39c8ff,0x159bff,1);
+const kael = makeFighter(0xff405e,0xff153c,-1);
+fighters.addChild(ren,kael);
+
+const titleStyle = new TextStyle({fontFamily:"Arial",fontSize:12,fontWeight:"bold",fill:"#d9e8ff",letterSpacing:3});
+const labelRen = new Text({text:"REN",style:titleStyle});
+const labelKael = new Text({text:"KAEL",style:titleStyle});
+world.addChild(labelRen,labelKael);
+
+function drawBackground(w,h,t) {
+  bg.clear();
+  bg.rect(0,0,w,h).fill({color:0x080d1b});
+  bg.circle(w*.5,h*.22,Math.min(w*.22,95)).fill({color:0x9bb9d8,alpha:.10});
+  bg.circle(w*.5,h*.22,Math.min(w*.18,78)).fill({color:0xb9d5ef,alpha:.08});
+  // Distant storm clouds and bridge silhouettes.
+  for(let i=0;i<8;i++){
+    const x=(i/7)*w;
+    bg.ellipse(x,h*.31+Math.sin(i*2+t*.3)*8,w*.18,18).fill({color:0x25344f,alpha:.23});
+  }
+  bg.moveTo(0,h*.67).lineTo(w*.22,h*.59).lineTo(w*.5,h*.65).lineTo(w*.78,h*.58).lineTo(w,h*.67).lineTo(w,h).lineTo(0,h).closePath().fill({color:0x111a2b});
+  for(let i=0;i<12;i++){
+    const x=i*w/11;
+    bg.moveTo(x,h*.68).lineTo(x+(i%2?12:-8),h).stroke({color:0x31415a,width:1,alpha:.35});
+  }
+  bg.moveTo(0,h*.68).lineTo(w,h*.68).stroke({color:0x71839e,width:2,alpha:.45});
+  // Lightning in the far sky.
+  if(Math.sin(t*1.7)>0.92){
+    line(bg,[[w*.78,h*.12],[w*.72,h*.25],[w*.76,h*.25],[w*.68,h*.42]],0x9edfff,2,.8);
+  }
+  const vignette = new Graphics();
+  vignette.rect(0,0,w,h).fill({color:0x02040b,alpha:.15});
+  world.addChild(vignette);
+}
+
+function resize() {
+  const w=stage.clientWidth||360, h=stage.clientHeight||640;
+  const scale=Math.min(w/360,h/640);
+  world.scale.set(scale);
+  world.position.set((w-360*scale)/2,(h-640*scale)/2);
+  drawBackground(360,640,currentTime);
+  ren.position.set(104,420); kael.position.set(256,420);
+  labelRen.position.set(72,470); labelKael.position.set(230,470);
+}
+let currentTime=0, playing=true, last=performance.now();
+function burst(x,y,color,t,amount=12) {
+  const g=new Graphics();
+  for(let i=0;i<amount;i++){
+    const a=(i/amount)*Math.PI*2+t*2;
+    const r=16+((i*17)%34);
+    g.moveTo(x+Math.cos(a)*8,y+Math.sin(a)*8).lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r).stroke({color,width:i%3===0?3:1,alpha:.8});
+  }
+  effects.addChild(g);
+  setTimeout(()=>g.destroy(),180);
+}
+function render(t) {
+  currentTime=t;
+  const w=stage.clientWidth||360,h=stage.clientHeight||640,scale=Math.min(w/360,h/640);
+  world.scale.set(scale); world.position.set((w-360*scale)/2,(h-640*scale)/2);
+  drawBackground(360,640,t);
+  const clash=Math.max(0,1-Math.abs(t-10.8)/.85);
+  const charge=Math.max(0,1-Math.abs(t-8.8)/1.5);
+  const dash=Math.max(0,1-Math.abs(t-3.1)/1.2);
+  ren.position.set(104+Math.sin(t*3)*4+dash*35+clash*35,420-Math.sin(t*5)*8-charge*10);
+  kael.position.set(256-Math.sin(t*2.6)*4-dash*28-clash*35,420+Math.sin(t*4)*7-clash*8);
+  ren.rotation=Math.sin(t*5)*.035+dash*.10-clash*.12;
+  kael.rotation=-Math.sin(t*4)*.035-dash*.08+clash*.12;
+  ren.userData.aura.alpha=.55+Math.sin(t*8)*.18+charge*.35;
+  kael.userData.aura.alpha=.55+Math.sin(t*7+1)*.2+clash*.25;
+  for(const [fighter,color,dir] of [[ren,0x39c8ff,1],[kael,0xff405e,-1]]){
+    const e=fighter.userData.energy;e.clear();
+    const power=fighter===ren?charge:Math.max(0,1-Math.abs(t-6.7)/1.1);
+    for(let i=0;i<4;i++){
+      const yy=-88+i*22;
+      e.moveTo(-15,yy).lineTo(-5+Math.sin(t*10+i)*8,yy-10).lineTo(7,yy+3).stroke({color,width:2,alpha:.35+power*.6});
+    }
+    if(power>.05){
+      e.moveTo(dir*25,-65).lineTo(dir*(48+power*18),-91).lineTo(dir*34,-42).stroke({color,width:2+power*2,alpha:.7});
+    }
+  }
+  effects.removeChildren().forEach(c=>c.destroy());
+  if(clash>.05){
+    const flash=new Graphics();
+    flash.circle(180,350,24+clash*62).stroke({color:0xffffff,width:3+clash*4,alpha:clash*.85});
+    flash.circle(180,350,14+clash*36).stroke({color:0x70dfff,width:2,alpha:clash});
+    effects.addChild(flash);
+  }
+  labelRen.alpha=.7+Math.sin(t*4)*.2; labelKael.alpha=.7+Math.sin(t*4+1)*.2;
+  document.querySelector("#timecode").textContent=`00:${String(Math.floor(t)).padStart(2,"0")} / 00:15`;
+  document.querySelector("#scrub").value=String(t);
+}
+function tick(now){
+  const dt=Math.min((now-last)/1000,.05);last=now;
+  if(playing) currentTime=(currentTime+dt)%15;
+  render(currentTime);
+  requestAnimationFrame(tick);
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+requestAnimationFrame(tick);
+
+document.querySelector("#play").addEventListener("click",e=>{
+  playing=!playing;e.currentTarget.textContent=playing?"Ⅱ PAUSE":"▶ PLAY";
+});
+document.querySelector("#restart").addEventListener("click",()=>{currentTime=0;playing=true;document.querySelector("#play").textContent="Ⅱ PAUSE";});
+document.querySelector("#scrub").addEventListener("input",e=>{currentTime=Number(e.target.value);playing=false;document.querySelector("#play").textContent="▶ PLAY";render(currentTime);});
