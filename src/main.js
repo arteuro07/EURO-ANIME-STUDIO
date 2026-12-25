@@ -98,9 +98,7 @@ function drawBackground(w,h,t) {
   if(Math.sin(t*1.7)>0.92){
     line(bg,[[w*.78,h*.12],[w*.72,h*.25],[w*.76,h*.25],[w*.68,h*.42]],0x9edfff,2,.8);
   }
-  const vignette = new Graphics();
-  vignette.rect(0,0,w,h).fill({color:0x02040b,alpha:.15});
-  world.addChild(vignette);
+  bg.rect(0,0,w,h).fill({color:0x02040b,alpha:.035});
 }
 
 function resize() {
