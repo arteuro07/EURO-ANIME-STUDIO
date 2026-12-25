@@ -4,11 +4,11 @@ import "./style.css";
 const appRoot = document.querySelector("#app");
 appRoot.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="brand-mark">E</span><div><strong>EURO ANIME STUDIO</strong><small>2.5D COMBAT ENGINE · V0.8</small></div></div>
-    <div class="status"><i></i> ENGINE READY · V0.8</div>
+    <div class="brand"><span class="brand-mark">E</span><div><strong>EURO ANIME STUDIO</strong><small>2.5D COMBAT ENGINE · V0.9</small></div></div>
+    <div class="status"><i></i> ENGINE READY · V0.9</div>
   </header>
   <main>
-    <section class="intro"><div class="eyebrow">ORIGINAL ANIME PRODUCTION · ANIME FX PASS 04</div><h1>COMBAT TEST <em>001</em></h1><p>Ren contre Kael — première scène interactive du moteur.</p></section>
+    <section class="intro"><div class="eyebrow">ORIGINAL ANIME PRODUCTION · ANIME FX PASS 05</div><h1>COMBAT TEST <em>001</em></h1><p>Ren contre Kael — première scène interactive du moteur.</p></section>
     <section class="stage-wrap">
       <div class="stage-head"><span>SCENE 01 / THE STORM BRIDGE</span><span id="timecode">00:00 / 00:15</span></div>
       <div id="stage" aria-label="Prévisualisation animée du combat Ren contre Kael"></div>
@@ -278,7 +278,7 @@ function burst(x,y,color,t,amount=12) {
 const renTrack = [
   [0,104,420,0,0],[1.2,104,420,0,0],[2.1,110,416,.02,.1],
   [3.1,145,392,.16,.7],[3.7,151,405,.08,.35],[4.5,132,420,-.08,.15],
-  [5.4,124,420,-.04,.2],[6.8,145,398,.22,1],[7.35,126,420,-.12,.25],
+  [5.4,124,420,-.04,.2],[5.78,137,414,.18,.72],[6.12,129,422,-.16,.55],[6.8,145,398,.22,1],[7.35,126,420,-.12,.25],
   [8.2,119,416,0,.2],[8.8,119,400,-.04,.35],[9.7,136,384,.12,.65],
   [10.8,169,365,.22,1],[11.45,153,392,-.12,.5],[12.5,125,420,0,.15],
   [15,104,420,0,0]
@@ -286,7 +286,7 @@ const renTrack = [
 const kaelTrack = [
   [0,256,420,0,0],[1.2,256,420,0,0],[2.1,250,416,-.02,.1],
   [3.1,224,408,-.12,.5],[3.7,216,420,-.08,.25],[4.5,241,420,.06,.1],
-  [5.4,248,420,.04,.2],[6.8,218,397,-.2,.8],[7.35,238,420,.12,.3],
+  [5.4,248,420,.04,.2],[5.78,231,420,-.12,.58],[6.12,219,412,-.24,.9],[6.8,218,397,-.2,.8],[7.35,238,420,.12,.3],
   [8.2,246,416,0,.2],[8.8,247,399,.06,.4],[9.7,222,382,-.12,.7],
   [10.8,191,367,-.22,1],[11.45,211,394,.12,.55],[12.5,245,420,0,.15],
   [15,256,420,0,0]
@@ -324,9 +324,14 @@ function render(t) {
   const dash=Math.max(0,1-Math.abs(t-3.1)/.75);
   const renStrike=Math.max(0,1-Math.abs(t-6.8)/.42);
   const kaelStrike=Math.max(0,1-Math.abs(t-6.25)/.42);
+  const renJab=Math.max(0,1-Math.abs(t-5.78)/.24);
+  const kaelGuard=Math.max(0,1-Math.abs(t-5.78)/.34);
+  const kaelCounter=Math.max(0,1-Math.abs(t-6.12)/.23);
+  const renRecoil=Math.max(0,1-Math.abs(t-6.12)/.3);
+  const exchangeHit=Math.max(renJab,kaelCounter,renStrike,kaelStrike);
   const jump=Math.max(0,1-Math.abs(t-10.8)/.9);
-  ren.position.set(rx,ry-Math.sin(t*5)*2-jump*12);
-  kael.position.set(kx,ky+Math.sin(t*4)*2-jump*9);
+  ren.position.set(rx+kaelCounter*5-renRecoil*9,ry-Math.sin(t*5)*2-jump*12+renRecoil*5);
+  kael.position.set(kx-renJab*5+kaelCounter*8,ky+Math.sin(t*4)*2-jump*9+kaelCounter*4);
   ren.rotation=rr+Math.sin(t*5)*.012;
   kael.rotation=kr-Math.sin(t*4)*.012;
   poseFighter(ren,t,0,Math.max(ri,renStrike*.8,clash));
@@ -348,6 +353,17 @@ function render(t) {
   kael.userData.armL.rotation+=kaelStrike*.95+clash*.7;
   kael.userData.foreL.rotation+=kaelStrike*.65;
   kael.userData.armR.rotation-=clash*.45;
+  // Échange rapproché en trois temps : jab de Ren, garde de Kael, contre puis recul.
+  ren.userData.armR.rotation-=renJab*1.12;
+  ren.userData.foreR.rotation+=renJab*.72;
+  ren.userData.armL.rotation-=renRecoil*.95;
+  ren.userData.foreL.rotation+=renRecoil*.55;
+  ren.userData.torso.rotation-=renRecoil*.16;
+  kael.userData.armL.rotation+=kaelGuard*.9-kaelCounter*.45;
+  kael.userData.foreL.rotation-=kaelGuard*.55;
+  kael.userData.armR.rotation+=kaelCounter*1.15;
+  kael.userData.foreR.rotation-=kaelCounter*.8;
+  kael.userData.torso.rotation+=kaelCounter*.18;
   ren.userData.aura.alpha=.5+Math.sin(t*8)*.12+charge*.38+clash*.18;
   kael.userData.aura.alpha=.5+Math.sin(t*7+1)*.14+clash*.32;
   ren.userData.aura.scale.set(1+Math.sin(t*6)*.045+charge*.18);
@@ -454,6 +470,22 @@ function render(t) {
   }
   // Anneau et rayons d'impact réutilisés, sans allocation par frame.
   impactFx.clear();
+  // Débris du pont déclenchés par les impacts du corps-à-corps et le clash final.
+  const hitEvents=[{time:5.78,x:184,y:408,power:renJab,color:0x8bb6d8},{time:6.12,x:181,y:405,power:kaelCounter,color:0xff7188},{time:6.8,x:180,y:402,power:renStrike,color:0x7de5ff},{time:10.8,x:180,y:430,power:clash,color:0xc5d5e8}];
+  for(const hit of hitEvents){
+    if(hit.power>.025){
+      for(let i=0;i<13;i++){
+        const a=i*2.399+hit.time*1.7;
+        const travel=(10+(i%5)*9)*hit.power;
+        const px=hit.x+Math.cos(a)*travel;
+        const py=hit.y+Math.sin(a)*travel+hit.power*(i%4)*7;
+        const size=(1.2+(i%4)*.8)*hit.power;
+        impactFx.moveTo(px,py).lineTo(px+Math.cos(a)*size*2,py+Math.sin(a)*size*2+size)
+          .stroke({color:hit.color,width:size,alpha:hit.power*.8});
+      }
+      impactFx.circle(hit.x,hit.y,5+hit.power*13).stroke({color:hit.color,width:1+hit.power*2,alpha:hit.power*.5});
+    }
+  }
   if(clash>.01){
     // Fissures radiales sur le pont au point de collision.
     for(let i=0;i<8;i++){
