@@ -4,11 +4,11 @@ import "./style.css";
 const appRoot = document.querySelector("#app");
 appRoot.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="brand-mark">E</span><div><strong>EURO ANIME STUDIO</strong><small>2.5D COMBAT ENGINE · V0.5</small></div></div>
+    <div class="brand"><span class="brand-mark">E</span><div><strong>EURO ANIME STUDIO</strong><small>2.5D COMBAT ENGINE · V0.6</small></div></div>
     <div class="status"><i></i> ENGINE READY</div>
   </header>
   <main>
-    <section class="intro"><div class="eyebrow">ORIGINAL ANIME PRODUCTION</div><h1>COMBAT TEST <em>001</em></h1><p>Ren contre Kael — première scène interactive du moteur.</p></section>
+    <section class="intro"><div class="eyebrow">ORIGINAL ANIME PRODUCTION · CHARACTER PASS 02</div><h1>COMBAT TEST <em>001</em></h1><p>Ren contre Kael — première scène interactive du moteur.</p></section>
     <section class="stage-wrap">
       <div class="stage-head"><span>SCENE 01 / THE STORM BRIDGE</span><span id="timecode">00:00 / 00:15</span></div>
       <div id="stage" aria-label="Prévisualisation animée du combat Ren contre Kael"></div>
@@ -52,6 +52,11 @@ function segment(length, thickness, color, accent) {
   shape.moveTo(0,0).lineTo(0,length).stroke({color,width:thickness,cap:"round"});
   shape.circle(0,0,thickness*.56).fill({color:accent});
   shape.circle(0,length,thickness*.48).fill({color});
+  // Reflet latéral et manchette pour donner une lecture de volume aux membres.
+  shape.moveTo(-thickness*.28,5).lineTo(-thickness*.28,length-5)
+    .stroke({color:0xb9d5ef,width:Math.max(1,thickness*.16),alpha:.34});
+  shape.moveTo(-thickness*.72,length*.68).lineTo(thickness*.72,length*.68)
+    .stroke({color:accent,width:Math.max(1,thickness*.2),alpha:.75});
   pivot.addChild(shape);
   return pivot;
 }
@@ -74,6 +79,18 @@ function makeFighter(primary, glow, facing=1) {
   chest.moveTo(-8,-8).lineTo(0,18).lineTo(8,-8).stroke({color:primary,width:2,alpha:.9});
   chest.moveTo(-15,10).lineTo(-24,43).lineTo(-17,60).lineTo(-5,39).stroke({color:0x202e46,width:5});
   torso.addChild(chest);
+  // Plastron segmenté, coutures et ceinture : détails de costume distincts.
+  const tailoring = new Graphics();
+  tailoring.moveTo(-11,-15).lineTo(-4,2).lineTo(0,8).lineTo(4,2).lineTo(11,-15)
+    .stroke({color:0x8ba4c2,width:1.35,alpha:.8});
+  tailoring.moveTo(-13,25).lineTo(13,25).stroke({color:primary,width:2.2,alpha:.85});
+  tailoring.roundRect(-13,29,26,7,2).fill({color:0x090f1c}).stroke({color:0x71839e,width:1});
+  tailoring.rect(-3,29,6,7).fill({color:primary,alpha:.9});
+  tailoring.moveTo(-8,-3).lineTo(-13,14).lineTo(-7,21)
+    .stroke({color:0xc1d0df,width:1,alpha:.45});
+  tailoring.moveTo(8,-3).lineTo(13,14).lineTo(7,21)
+    .stroke({color:0xc1d0df,width:1,alpha:.45});
+  torso.addChild(tailoring);
   root.addChild(torso);
 
   const neck = new Graphics();
@@ -98,6 +115,16 @@ function makeFighter(primary, glow, facing=1) {
   hair.moveTo(-8,-13).lineTo(-3,-22).lineTo(0,-13).lineTo(7,-19)
     .stroke({color: primary,width:2,alpha:.8});
   head.addChild(face, hair);
+  if (facing < 0) {
+    // Queue longue attachée et mèches arrière propres à Kael.
+    const tiedHair = new Graphics();
+    tiedHair.moveTo(-5,-17).lineTo(-15,-23).lineTo(-21,-13).lineTo(-17,4)
+      .lineTo(-23,22).lineTo(-13,15).lineTo(-9,-1).lineTo(-2,-9)
+      .closePath().fill({color:0x080d16}).stroke({color:primary,width:1.3,alpha:.8});
+    tiedHair.moveTo(-15,-12).lineTo(-19,7).lineTo(-15,14)
+      .stroke({color:0x536071,width:1.5,alpha:.75});
+    head.addChildAt(tiedHair,0);
+  }
   root.addChild(head);
 
   const armL = segment(29,8,0x24334a,primary);
@@ -142,7 +169,14 @@ function makeFighter(primary, glow, facing=1) {
   shoulderR.moveTo(15,-98).lineTo(25,-91).lineTo(20,-81).lineTo(11,-86)
     .closePath().fill({color:0x26364e}).stroke({color:primary,width:1.5});
   torso.addChild(shoulderL,shoulderR);
-  root.userData={aura,energy,primary,glow,armL,foreL,armR,foreR,legL,shinL,legR,shinR,head,torso,shadow,coatTailL,coatTailR};
+  // Gants et bottes renforcés, visibles même pendant les poses rapides.
+  const gear = new Graphics();
+  gear.roundRect(-19,-68,10,9,3).fill({color:0x0b1423}).stroke({color:primary,width:1.4});
+  gear.roundRect(9,-68,10,9,3).fill({color:0x0b1423}).stroke({color:primary,width:1.4});
+  gear.moveTo(-14,-5).lineTo(-19,1).lineTo(-5,3).stroke({color:primary,width:2});
+  gear.moveTo(14,-5).lineTo(19,1).lineTo(5,3).stroke({color:primary,width:2});
+  root.addChild(gear);
+  root.userData={aura,energy,primary,glow,armL,foreL,armR,foreR,legL,shinL,legR,shinR,head,torso,shadow,coatTailL,coatTailR,gear};
   return root;
 }
 function poseFighter(f, t, style, intensity=0) {
@@ -150,16 +184,19 @@ function poseFighter(f, t, style, intensity=0) {
   const swing=Math.sin(t*7+style);
   const run=Math.max(0,Math.sin(t*5+style));
   const guard=Math.max(0,Math.sin(t*2.4+style));
-  armL.rotation=-.35+swing*.22-intensity*.9;
-  foreL.rotation=.35+guard*.25-intensity*.35;
-  armR.rotation=.25-swing*.22+intensity*1.15;
-  foreR.rotation=-.5-guard*.25-intensity*.5;
+  // Garde plus haute et compression du corps sous forte intensité.
+  const brace=Math.min(1,intensity);
+  armL.rotation=-.48+swing*.18-brace*.72;
+  foreL.rotation=.52+guard*.18-brace*.22;
+  armR.rotation=.38-swing*.18+brace*1.02;
+  foreR.rotation=-.62-guard*.18-brace*.42;
   legL.rotation=-.12+run*.48-intensity*.2;
   shinL.rotation=.18+Math.max(0,-run)*.55;
   legR.rotation=.12-run*.48+intensity*.25;
   shinR.rotation=.12+Math.max(0,run)*.55;
   torso.rotation=Math.sin(t*3+style)*.035+intensity*.12;
-  head.rotation=-torso.rotation*.6;
+  torso.scale.y=1-brace*.055;
+  head.rotation=-torso.rotation*.6-brace*.035;
   shadow.scale.x=1+intensity*.15;
 }
 const ren = makeFighter(0x39c8ff,0x159bff,1);
@@ -258,6 +295,8 @@ function render(t) {
   const [rx,ry,rr,ri]=sampleTrack(renTrack,t);
   const [kx,ky,kr,ki]=sampleTrack(kaelTrack,t);
   const clash=Math.max(0,1-Math.abs(t-10.8)/.85);
+  const evade=Math.max(0,1-Math.abs(t-4.05)/.42);
+  const recovery=Math.max(0,1-Math.abs(t-7.35)/.48);
   const charge=Math.max(0,1-Math.abs(t-8.8)/1.5);
   const dash=Math.max(0,1-Math.abs(t-3.1)/.75);
   const renStrike=Math.max(0,1-Math.abs(t-6.8)/.42);
@@ -269,6 +308,12 @@ function render(t) {
   kael.rotation=kr-Math.sin(t*4)*.012;
   poseFighter(ren,t,0,Math.max(ri,renStrike*.8,clash));
   poseFighter(kael,t,1.8,Math.max(ki,kaelStrike*.8,clash));
+  // Esquive latérale puis reprise d'appui : silhouette lisible au lieu d'un simple balancement.
+  ren.userData.torso.rotation-=evade*.2;
+  ren.userData.legL.rotation-=evade*.65;
+  ren.userData.legR.rotation+=evade*.35;
+  kael.userData.torso.rotation+=recovery*.12;
+  kael.userData.armL.rotation-=recovery*.35;
   ren.userData.coatTailL.rotation=-.12-dash*.65-clash*.35+Math.sin(t*8)*.08;
   ren.userData.coatTailR.rotation=.12-dash*.42+Math.sin(t*7+1)*.08;
   kael.userData.coatTailL.rotation=-.1+kaelStrike*.5+clash*.28+Math.sin(t*7+2)*.1;
