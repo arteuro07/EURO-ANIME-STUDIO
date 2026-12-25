@@ -4,7 +4,7 @@ import "./style.css";
 const appRoot = document.querySelector("#app");
 appRoot.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="brand-mark">E</span><div><strong>EURO ANIME STUDIO</strong><small>2.5D COMBAT ENGINE · V0.4</small></div></div>
+    <div class="brand"><span class="brand-mark">E</span><div><strong>EURO ANIME STUDIO</strong><small>2.5D COMBAT ENGINE · V0.5</small></div></div>
     <div class="status"><i></i> ENGINE READY</div>
   </header>
   <main>
@@ -84,7 +84,12 @@ function makeFighter(primary, glow, facing=1) {
   const face = new Graphics();
   face.ellipse(0,0,12,16).fill({color:0xc99b83}).stroke({color:0x111827,width:2});
   face.moveTo(-12,-5).lineTo(-10,-17).lineTo(-2,-22).lineTo(10,-16).lineTo(13,-5).lineTo(5,-10).lineTo(-2,-8).closePath().fill({color:0x172033});
-  face.moveTo(3,1).lineTo(9,1).stroke({color:primary,width:2});
+  // Regard, sourcil et détails du visage pour une lecture plus nette.
+  face.moveTo(2,-3).lineTo(9,-3).stroke({color:0x182033,width:2.2,cap:"round"});
+  face.circle(6,-2,1.8).fill({color:primary});
+  face.moveTo(4,5).lineTo(8,5).stroke({color:0x754f4b,width:1,alpha:.75});
+  face.moveTo(9,0).lineTo(11,2).stroke({color:0x754f4b,width:1,alpha:.6});
+  face.moveTo(1,-7).lineTo(9,-8).stroke({color:0x263247,width:1.5});
   // Silhouette capillaire en mèches séparées pour donner du volume au profil.
   const hair = new Graphics();
   hair.moveTo(-12,-5).lineTo(-17,-17).lineTo(-7,-14).lineTo(-4,-25)
@@ -129,6 +134,14 @@ function makeFighter(primary, glow, facing=1) {
   const energy = new Graphics();
   root.addChild(energy);
   root.scale.x=facing;
+  // Épaulettes et liserés lumineux pour mieux séparer les volumes.
+  const shoulderL = new Graphics();
+  shoulderL.moveTo(-15,-98).lineTo(-25,-91).lineTo(-20,-81).lineTo(-11,-86)
+    .closePath().fill({color:0x26364e}).stroke({color:primary,width:1.5});
+  const shoulderR = new Graphics();
+  shoulderR.moveTo(15,-98).lineTo(25,-91).lineTo(20,-81).lineTo(11,-86)
+    .closePath().fill({color:0x26364e}).stroke({color:primary,width:1.5});
+  torso.addChild(shoulderL,shoulderR);
   root.userData={aura,energy,primary,glow,armL,foreL,armR,foreR,legL,shinL,legR,shinR,head,torso,shadow,coatTailL,coatTailR};
   return root;
 }
@@ -226,6 +239,8 @@ function sampleTrack(track,t) {
   const eased=u*u*(3-2*u);
   return a.slice(1).map((v,i)=>v+(b[i+1]-v)*eased);
 }
+const particleFx = new Graphics();
+effects.addChild(particleFx);
 const motionFx = new Graphics();
 effects.addChild(motionFx);
 const impactFx = new Graphics();
@@ -267,6 +282,8 @@ function render(t) {
   kael.userData.armR.rotation-=clash*.45;
   ren.userData.aura.alpha=.5+Math.sin(t*8)*.12+charge*.38+clash*.18;
   kael.userData.aura.alpha=.5+Math.sin(t*7+1)*.14+clash*.32;
+  ren.userData.aura.scale.set(1+Math.sin(t*6)*.045+charge*.18);
+  kael.userData.aura.scale.set(1+Math.sin(t*5+1)*.05+clash*.14);
   for(const [fighter,color,dir,power] of [
     [ren,0x39c8ff,1,Math.max(charge,renStrike)],
     [kael,0xff405e,-1,Math.max(kaelStrike,clash*.65)]
@@ -280,6 +297,29 @@ function render(t) {
     if(power>.05){
       e.moveTo(dir*25,-65).lineTo(dir*(48+power*22),-91).lineTo(dir*34,-42)
         .stroke({color,width:2+power*2.5,alpha:.65+power*.25});
+    }
+  }
+  // Particules déterministes : arcs électriques bleus et braises cramoisies.
+  // Un seul Graphics est réutilisé pour préserver les performances mobiles.
+  particleFx.clear();
+  for(let i=0;i<28;i++){
+    const isRen=i<14;
+    const baseX=isRen?rx:kx;
+    const baseY=isRen?ry:ky;
+    const phase=t*(isRen?2.8:2.2)+i*2.399;
+    const orbit=22+(i*13%38)+Math.sin(t*3+i)*5;
+    const px=baseX+Math.cos(phase)*orbit;
+    const py=baseY-70+Math.sin(phase*1.3)*orbit*1.35;
+    const alpha=.22+.5*(.5+.5*Math.sin(phase*2));
+    particleFx.circle(px,py,isRen?1.2+(i%3)*.55:1.1+(i%4)*.45)
+      .fill({color:isRen?0x65dfff:0xff536c,alpha});
+  }
+  if(clash>.05){
+    for(let i=0;i<18;i++){
+      const a=i*Math.PI/9+t*2;
+      const r=25+clash*42+(i%3)*8;
+      particleFx.circle(180+Math.cos(a)*r,365+Math.sin(a)*r,1.3+clash*1.5)
+        .fill({color:i%2?0x83e6ff:0xff7588,alpha:clash*.85});
     }
   }
   // Traînées de vitesse persistantes et réutilisées : dash, frappes et collision.
@@ -297,6 +337,13 @@ function render(t) {
   // Anneau et rayons d'impact réutilisés, sans allocation par frame.
   impactFx.clear();
   if(clash>.01){
+    // Fissures radiales sur le pont au point de collision.
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4+.12;
+      impactFx.moveTo(180+Math.cos(a)*12,430+Math.sin(a)*5)
+        .lineTo(180+Math.cos(a)*(28+clash*42),430+Math.sin(a)*(10+clash*16))
+        .stroke({color:0x91a8c7,width:1.2+clash,alpha:clash*.65});
+    }
     const radius=18+clash*64;
     impactFx.circle(180,365,radius).stroke({color:0xffffff,width:3+clash*4,alpha:clash*.9});
     impactFx.circle(180,365,radius*.58).stroke({color:0x70dfff,width:2+clash*2,alpha:clash});
