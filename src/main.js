@@ -4,11 +4,11 @@ import "./style.css";
 const appRoot = document.querySelector("#app");
 appRoot.innerHTML = `
   <header class="topbar">
-    <div class="brand"><span class="brand-mark">E</span><div><strong>EURO ANIME STUDIO</strong><small>2.5D COMBAT ENGINE · V0.7</small></div></div>
-    <div class="status"><i></i> ENGINE READY · V0.7</div>
+    <div class="brand"><span class="brand-mark">E</span><div><strong>EURO ANIME STUDIO</strong><small>2.5D COMBAT ENGINE · V0.8</small></div></div>
+    <div class="status"><i></i> ENGINE READY · V0.8</div>
   </header>
   <main>
-    <section class="intro"><div class="eyebrow">ORIGINAL ANIME PRODUCTION · ANATOMY PASS 03</div><h1>COMBAT TEST <em>001</em></h1><p>Ren contre Kael — première scène interactive du moteur.</p></section>
+    <section class="intro"><div class="eyebrow">ORIGINAL ANIME PRODUCTION · ANIME FX PASS 04</div><h1>COMBAT TEST <em>001</em></h1><p>Ren contre Kael — première scène interactive du moteur.</p></section>
     <section class="stage-wrap">
       <div class="stage-head"><span>SCENE 01 / THE STORM BRIDGE</span><span id="timecode">00:00 / 00:15</span></div>
       <div id="stage" aria-label="Prévisualisation animée du combat Ren contre Kael"></div>
@@ -40,6 +40,9 @@ const effects = new Container();
 world.addChild(effects);
 const fighters = new Container();
 world.addChild(fighters);
+// Calques dessinés au premier plan : slashs, smear frames et flashs manga.
+const actionFx = new Graphics();
+world.addChild(actionFx);
 
 function line(g, points, color, width=2, alpha=1) {
   g.moveTo(points[0][0], points[0][1]);
@@ -397,6 +400,56 @@ function render(t) {
       motionFx.moveTo(180-offset,yy+Math.sin(i+t*18)*5)
         .lineTo(180-offset-24-speedPower*48,yy+Math.sin(i+t*18)*5)
         .stroke({color:i%3===0?0xff5570:0x75dfff,width:i%4===0?2.5:1,alpha:speedPower*(.18+(i%4)*.07)});
+    }
+  }
+  // Calques d'action façon anime 2D : smear frame, lame d'énergie et éclat.
+  actionFx.clear();
+  const slashCharge=Math.max(0,1-Math.abs(t-9.7)/.72);
+  const slashRelease=Math.max(0,1-Math.abs(t-10.22)/.34);
+  if(dash>.04){
+    // Silhouette fantôme courte derrière Ren pendant le dash.
+    actionFx.moveTo(rx-18,ry-126).lineTo(rx+4,ry-132).lineTo(rx+17,ry-73)
+      .lineTo(rx-2,ry-48).lineTo(rx-21,ry-78).closePath()
+      .fill({color:0x56d9ff,alpha:dash*.13});
+    actionFx.moveTo(rx-32,ry-104).quadraticCurveTo(rx-58,ry-72,rx-42,ry-35)
+      .stroke({color:0x8beaff,width:2.5,alpha:dash*.55});
+  }
+  if(slashCharge>.02 || slashRelease>.02){
+    const power=Math.max(slashCharge,slashRelease);
+    const cx=180, cy=356;
+    // Large ruban courbe cramoisi, bord clair et noyau lumineux.
+    actionFx.moveTo(cx-58,cy+48).quadraticCurveTo(cx+18,cy-82,cx+86,cy-106)
+      .stroke({color:0x7a102d,width:18*power,alpha:.48*power});
+    actionFx.moveTo(cx-58,cy+48).quadraticCurveTo(cx+18,cy-82,cx+86,cy-106)
+      .stroke({color:0xff315b,width:8*power,alpha:.9*power});
+    actionFx.moveTo(cx-48,cy+39).quadraticCurveTo(cx+18,cy-72,cx+78,cy-99)
+      .stroke({color:0xffd2df,width:2.2*power,alpha:power});
+    // Hachures de vitesse autour de la lame.
+    for(let i=0;i<7;i++){
+      const q=i/6;
+      const x=cx-38+q*105, y=cy+25-q*126;
+      actionFx.moveTo(x-12,y+8).lineTo(x+8,y-12)
+        .stroke({color:0xff7894,width:1.2,alpha:power*.6});
+    }
+  }
+  if(clash>.02){
+    const pulse=Math.max(0,1-Math.abs(t-10.8)/.22);
+    // Étoile d'impact à pointes irrégulières, dessinée comme un impact panel manga.
+    const cx=180,cy=365,outer=28+clash*42,inner=12+clash*13;
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/8;
+      const r=i%2===0?outer:inner;
+      const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
+      if(i===0) actionFx.moveTo(x,y); else actionFx.lineTo(x,y);
+    }
+    actionFx.closePath().fill({color:0xf5fbff,alpha:.16+clash*.25});
+    actionFx.circle(cx,cy,8+pulse*13).fill({color:0xffffff,alpha:pulse*.9});
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI/5+t*1.4;
+      const r=outer+12+(i%3)*8;
+      actionFx.moveTo(cx+Math.cos(a)*inner,cy+Math.sin(a)*inner)
+        .lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)
+        .stroke({color:i%2?0x8cecff:0xff8198,width:1.5+clash,alpha:clash*.8});
     }
   }
   // Anneau et rayons d'impact réutilisés, sans allocation par frame.
