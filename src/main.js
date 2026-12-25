@@ -186,41 +186,88 @@ function burst(x,y,color,t,amount=12) {
   effects.addChild(g);
   setTimeout(()=>g.destroy(),180);
 }
+// Chorégraphie déterministe : chaque ligne = [temps, x, y, rotation, intensité].
+const renTrack = [
+  [0,104,420,0,0],[1.2,104,420,0,0],[2.1,110,416,.02,.1],
+  [3.1,145,392,.16,.7],[3.7,151,405,.08,.35],[4.5,132,420,-.08,.15],
+  [5.4,124,420,-.04,.2],[6.8,145,398,.22,1],[7.35,126,420,-.12,.25],
+  [8.2,119,416,0,.2],[8.8,119,400,-.04,.35],[9.7,136,384,.12,.65],
+  [10.8,169,365,.22,1],[11.45,153,392,-.12,.5],[12.5,125,420,0,.15],
+  [15,104,420,0,0]
+];
+const kaelTrack = [
+  [0,256,420,0,0],[1.2,256,420,0,0],[2.1,250,416,-.02,.1],
+  [3.1,224,408,-.12,.5],[3.7,216,420,-.08,.25],[4.5,241,420,.06,.1],
+  [5.4,248,420,.04,.2],[6.8,218,397,-.2,.8],[7.35,238,420,.12,.3],
+  [8.2,246,416,0,.2],[8.8,247,399,.06,.4],[9.7,222,382,-.12,.7],
+  [10.8,191,367,-.22,1],[11.45,211,394,.12,.55],[12.5,245,420,0,.15],
+  [15,256,420,0,0]
+];
+function sampleTrack(track,t) {
+  let a=track[0], b=track[track.length-1];
+  for(let i=0;i<track.length-1;i++){if(t>=track[i][0]&&t<=track[i+1][0]){a=track[i];b=track[i+1];break;}}
+  const span=Math.max(.0001,b[0]-a[0]);
+  const u=Math.max(0,Math.min(1,(t-a[0])/span));
+  const eased=u*u*(3-2*u);
+  return a.slice(1).map((v,i)=>v+(b[i+1]-v)*eased);
+}
+const impactFx = new Graphics();
+effects.addChild(impactFx);
 function render(t) {
   currentTime=t;
   const w=stage.clientWidth||360,h=stage.clientHeight||640,scale=Math.min(w/360,h/640);
   world.scale.set(scale); world.position.set((w-360*scale)/2,(h-640*scale)/2);
   drawBackground(360,640,t);
+  const [rx,ry,rr,ri]=sampleTrack(renTrack,t);
+  const [kx,ky,kr,ki]=sampleTrack(kaelTrack,t);
   const clash=Math.max(0,1-Math.abs(t-10.8)/.85);
   const charge=Math.max(0,1-Math.abs(t-8.8)/1.5);
-  const dash=Math.max(0,1-Math.abs(t-3.1)/1.2);
-  const strike=Math.max(0,1-Math.abs(t-6.8)/.48);
+  const dash=Math.max(0,1-Math.abs(t-3.1)/.75);
+  const renStrike=Math.max(0,1-Math.abs(t-6.8)/.42);
+  const kaelStrike=Math.max(0,1-Math.abs(t-6.25)/.42);
   const jump=Math.max(0,1-Math.abs(t-10.8)/.9);
-  ren.position.set(104+Math.sin(t*3)*4+dash*35+clash*35,420-Math.sin(t*5)*8-charge*10-jump*34);
-  kael.position.set(256-Math.sin(t*2.6)*4-dash*28-clash*35,420+Math.sin(t*4)*7-clash*8-jump*26);
-  ren.rotation=Math.sin(t*5)*.035+dash*.10-clash*.12;
-  kael.rotation=-Math.sin(t*4)*.035-dash*.08+clash*.12;
-  poseFighter(ren,t,0,strike*.55+clash*.35);
-  poseFighter(kael,t,1.8,strike*.35+clash*.5);
-  ren.userData.aura.alpha=.55+Math.sin(t*8)*.18+charge*.35;
-  kael.userData.aura.alpha=.55+Math.sin(t*7+1)*.2+clash*.25;
-  for(const [fighter,color,dir] of [[ren,0x39c8ff,1],[kael,0xff405e,-1]]){
+  ren.position.set(rx,ry-Math.sin(t*5)*2-jump*12);
+  kael.position.set(kx,ky+Math.sin(t*4)*2-jump*9);
+  ren.rotation=rr+Math.sin(t*5)*.012;
+  kael.rotation=kr-Math.sin(t*4)*.012;
+  poseFighter(ren,t,0,Math.max(ri,renStrike*.8,clash));
+  poseFighter(kael,t,1.8,Math.max(ki,kaelStrike*.8,clash));
+  // Poses lisibles sur les articulations au moment des actions.
+  ren.userData.armR.rotation+=renStrike*-.9+clash*-.65;
+  ren.userData.foreR.rotation+=renStrike*-.7;
+  ren.userData.armL.rotation+=dash*.45+clash*.35;
+  kael.userData.armL.rotation+=kaelStrike*.95+clash*.7;
+  kael.userData.foreL.rotation+=kaelStrike*.65;
+  kael.userData.armR.rotation-=clash*.45;
+  ren.userData.aura.alpha=.5+Math.sin(t*8)*.12+charge*.38+clash*.18;
+  kael.userData.aura.alpha=.5+Math.sin(t*7+1)*.14+clash*.32;
+  for(const [fighter,color,dir,power] of [
+    [ren,0x39c8ff,1,Math.max(charge,renStrike)],
+    [kael,0xff405e,-1,Math.max(kaelStrike,clash*.65)]
+  ]){
     const e=fighter.userData.energy;e.clear();
-    const power=fighter===ren?charge:Math.max(0,1-Math.abs(t-6.7)/1.1);
     for(let i=0;i<4;i++){
       const yy=-88+i*22;
-      e.moveTo(-15,yy).lineTo(-5+Math.sin(t*10+i)*8,yy-10).lineTo(7,yy+3).stroke({color,width:2,alpha:.35+power*.6});
+      e.moveTo(-15,yy).lineTo(-5+Math.sin(t*10+i)*8,yy-10).lineTo(7,yy+3)
+        .stroke({color,width:2,alpha:.28+power*.65});
     }
     if(power>.05){
-      e.moveTo(dir*25,-65).lineTo(dir*(48+power*18),-91).lineTo(dir*34,-42).stroke({color,width:2+power*2,alpha:.7});
+      e.moveTo(dir*25,-65).lineTo(dir*(48+power*22),-91).lineTo(dir*34,-42)
+        .stroke({color,width:2+power*2.5,alpha:.65+power*.25});
     }
   }
-  effects.removeChildren().forEach(c=>c.destroy());
-  if(clash>.05){
-    const flash=new Graphics();
-    flash.circle(180,350,24+clash*62).stroke({color:0xffffff,width:3+clash*4,alpha:clash*.85});
-    flash.circle(180,350,14+clash*36).stroke({color:0x70dfff,width:2,alpha:clash});
-    effects.addChild(flash);
+  // Anneau et rayons d'impact réutilisés, sans allocation par frame.
+  impactFx.clear();
+  if(clash>.01){
+    const radius=18+clash*64;
+    impactFx.circle(180,365,radius).stroke({color:0xffffff,width:3+clash*4,alpha:clash*.9});
+    impactFx.circle(180,365,radius*.58).stroke({color:0x70dfff,width:2+clash*2,alpha:clash});
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6+t*1.8;
+      impactFx.moveTo(180+Math.cos(a)*radius*.7,365+Math.sin(a)*radius*.7)
+        .lineTo(180+Math.cos(a)*(radius+18),365+Math.sin(a)*(radius+18))
+        .stroke({color:i%2?0x39c8ff:0xff405e,width:2,alpha:clash*.75});
+    }
   }
   labelRen.alpha=.7+Math.sin(t*4)*.2; labelKael.alpha=.7+Math.sin(t*4+1)*.2;
   document.querySelector("#timecode").textContent=`00:${String(Math.floor(t)).padStart(2,"0")} / 00:15`;
